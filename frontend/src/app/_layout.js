@@ -14,6 +14,8 @@ export default function RootLayout() {
         <Stack.Screen name="interests" options={{ title: 'Interests' }} />
         <Stack.Screen name="auth/email" options={{ headerShown: false }} />
         <Stack.Screen name="auth/code" options={{ headerShown: false }} />
+        <Stack.Screen name="match" options={{ headerShown: false }} />
+        <Stack.Screen name="filter" options={{ headerShown: false }} />
       </Stack>
     </SafeAreaProvider>
   );
