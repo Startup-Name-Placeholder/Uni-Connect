@@ -35,3 +35,9 @@ npx supabase start
 npx supabase db reset
 npx supabase test db
 ```
+
+## UC-10 university email sign-in
+
+The UC-10 migration adds a public email-domain validation RPC and rejects unsupported email addresses when an auth user is created or changes email. Add each supported university and its email domain to `public.universities`; the table has no preconfigured institutions.
+
+Copy `frontend/.env.example` to `frontend/.env` and set the staging project's URL and anon key. Configure Supabase Auth to send a 6-digit code by changing the email template to include `{{ .Token }}` (rather than only the confirmation link). Apply the migration with `npx supabase db push`, then run `npx supabase test db`.

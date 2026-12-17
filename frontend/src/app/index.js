@@ -1,5 +1,6 @@
 import { router } from 'expo-router';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
+import { Button } from '../components';
 import { colors, spacing } from '../constants/theme';
 
 export default function HomeScreen() {
@@ -7,14 +8,17 @@ export default function HomeScreen() {
     <View style={styles.container}>
       <Text style={styles.title}>Uni-Connect</Text>
       <Text style={styles.subtitle}>Your campus connection starts here.</Text>
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel="Open profile setup"
+      <Button
+        label="Sign in with university email"
+        onPress={() => router.push('/auth/email')}
+        style={styles.signInButton}
+      />
+      <Button
+        label="Set up profile"
+        variant="outline"
         onPress={() => router.push('/profile/setup')}
-        style={styles.button}
-      >
-        <Text style={styles.buttonText}>Set up profile</Text>
-      </Pressable>
+        style={styles.profileButton}
+      />
     </View>
   );
 }
@@ -37,16 +41,10 @@ const styles = StyleSheet.create({
     fontSize: 16,
     color: '#4b5563',
   },
-  button: {
-    minHeight: 56,
+  signInButton: {
     marginTop: spacing.lg,
-    borderWidth: 2,
-    borderColor: colors.text,
-    borderRadius: 28,
-    backgroundColor: colors.red,
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingHorizontal: spacing.lg,
   },
-  buttonText: { color: colors.background, fontWeight: '700' },
+  profileButton: {
+    marginTop: spacing.sm,
+  },
 });
