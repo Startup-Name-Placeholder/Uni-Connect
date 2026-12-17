@@ -13,6 +13,10 @@ let mockProfile = {
   verified: false,
 };
 
+let mockInterests = [];
+let mockAdultConfirmed = false;
+let mockTermsAcceptedAt = null;
+
 export async function getProfile() {
   return { ...mockProfile };
 }
@@ -25,4 +29,35 @@ export async function saveProfile(profile) {
 
   mockProfile = { ...mockProfile, ...profile };
   return { ...mockProfile };
+}
+
+export async function getInterests() {
+  return [
+    { id: 'sports', name: 'Sports', colour: '#FACC15' },
+    { id: 'music', name: 'Music', colour: '#22C55E' },
+    { id: 'gaming', name: 'Gaming', colour: '#FB923C' },
+    { id: 'societies', name: 'Societies', colour: '#F472B6' },
+    { id: 'technology', name: 'Technology', colour: '#60A5FA' },
+  ];
+}
+
+export async function saveInterests(interestIds, adultConfirmed, termsAcceptedAt) {
+  if (interestIds.length < 3) {
+    throw new Error('Select at least three interests.');
+  }
+  if (!adultConfirmed) {
+    throw new Error('Confirm that you are 18 or older.');
+  }
+  if (!termsAcceptedAt) {
+    throw new Error('Accept the terms to continue.');
+  }
+
+  mockInterests = [...interestIds];
+  mockAdultConfirmed = adultConfirmed;
+  mockTermsAcceptedAt = termsAcceptedAt;
+  return {
+    interestIds: [...mockInterests],
+    adultConfirmed: mockAdultConfirmed,
+    termsAcceptedAt: mockTermsAcceptedAt,
+  };
 }
