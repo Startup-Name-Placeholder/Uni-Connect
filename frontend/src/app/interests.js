@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react';
+import { router } from 'expo-router';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Button, InterestChip } from '../components';
 import { colors, spacing } from '../constants/theme';
 import { getInterests, saveInterests } from '../services/accountService';
 
@@ -9,9 +11,25 @@ export default function InterestsScreen() {
   const [adultConfirmed, setAdultConfirmed] = useState(false);
   const [termsAccepted, setTermsAccepted] = useState(false);
   const [message, setMessage] = useState('');
+  const [loadError, setLoadError] = useState('');
+  const [attempted, setAttempted] = useState(false);
+
+  async function loadInterests() {
+    setLoadError('');
+    setMessage('');
+    try {
+      setInterests(await getInterests());
+    } catch (error) {
+      setLoadError(error instanceof Error ? error.message : 'Could not load interests.');
+    }
+  }
 
   useEffect(() => {
-    getInterests().then(setInterests);
+    getInterests()
+      .then(setInterests)
+      .catch((error) => {
+        setLoadError(error instanceof Error ? error.message : 'Could not load interests.');
+      });
   }, []);
 
   function toggleInterest(id) {
@@ -21,43 +39,47 @@ export default function InterestsScreen() {
   }
 
   async function handleContinue() {
+    setAttempted(true);
     if (selected.length < 3 || !adultConfirmed || !termsAccepted) {
-      setMessage('Select at least 3 interests, confirm 18+, and accept the terms.');
+      setMessage('Complete the highlighted requirements.');
       return;
     }
 
     try {
-      await saveInterests(selected, adultConfirmed, termsAccepted ? new Date().toISOString() : null);
-      setMessage('Interests and confirmations saved.');
+      await saveInterests(selected, adultConfirmed, new Date().toISOString());
+      router.replace('/');
     } catch (error) {
-      setMessage(error.message || 'Could not save. Please retry.');
+      setMessage(error instanceof Error ? error.message : 'Could not save. Please retry.');
     }
   }
+
+  const interestsMissing = attempted && selected.length < 3;
 
   return (
     <ScrollView contentContainerStyle={styles.container}>
       <Text style={styles.heading}>Choose interests</Text>
-      <Text style={styles.caption}>Select at least 3.</Text>
-      {interests.length === 0 ? (
-        <Text style={styles.empty}>Interests are unavailable. Please retry.</Text>
+      <Text style={[styles.caption, interestsMissing && styles.missing]}>
+        Select at least 3.
+      </Text>
+
+      {loadError ? (
+        <View style={styles.error}>
+          <Text style={styles.errorText}>{loadError}</Text>
+          <Button label="Retry" variant="outline" onPress={loadInterests} />
+        </View>
+      ) : interests.length === 0 ? (
+        <Text style={styles.empty}>No interests available.</Text>
       ) : (
         <View style={styles.interests}>
-          {interests.map((interest) => {
-            const active = selected.includes(interest.id);
-            return (
-              <Pressable
-                key={interest.id}
-                accessibilityRole="checkbox"
-                accessibilityLabel={`${interest.name} interest`}
-                accessibilityState={{ checked: active }}
-                onPress={() => toggleInterest(interest.id)}
-                style={[styles.interest, active && styles.interestActive]}
-              >
-                <View style={[styles.dot, { backgroundColor: interest.colour }]} />
-                <Text style={styles.interestText}>{interest.name}</Text>
-              </Pressable>
-            );
-          })}
+          {interests.map((interest) => (
+            <InterestChip
+              key={interest.id}
+              label={interest.name}
+              color={interest.colour}
+              selected={selected.includes(interest.id)}
+              onPress={() => toggleInterest(interest.id)}
+            />
+          ))}
         </View>
       )}
 
@@ -66,7 +88,10 @@ export default function InterestsScreen() {
         accessibilityLabel="I confirm that I am 18 or older"
         accessibilityState={{ checked: adultConfirmed }}
         onPress={() => setAdultConfirmed((current) => !current)}
-        style={styles.checkRow}
+        style={[
+          styles.checkRow,
+          attempted && !adultConfirmed && styles.checkMissing,
+        ]}
       >
         <Text style={styles.checkbox}>{adultConfirmed ? '☑' : '☐'}</Text>
         <Text>I confirm that I am 18 or older</Text>
@@ -77,55 +102,54 @@ export default function InterestsScreen() {
         accessibilityLabel="Accept terms and conditions"
         accessibilityState={{ checked: termsAccepted }}
         onPress={() => setTermsAccepted((current) => !current)}
-        style={styles.checkRow}
+        style={[
+          styles.checkRow,
+          attempted && !termsAccepted && styles.checkMissing,
+        ]}
       >
         <Text style={styles.checkbox}>{termsAccepted ? '☑' : '☐'}</Text>
         <Text>Accept Terms & Conditions (placeholder)</Text>
       </Pressable>
 
       {message ? <Text style={styles.message}>{message}</Text> : null}
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel="Continue"
+      <Button
+        label="Continue"
         onPress={handleContinue}
-        style={({ pressed }) => [styles.button, pressed && styles.buttonPressed]}
-      >
-        <Text style={styles.buttonText}>Continue</Text>
-      </Pressable>
+        accessibilityLabel="Continue"
+      />
     </ScrollView>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { flexGrow: 1, backgroundColor: colors.background, padding: spacing.sm },
+  container: {
+    flexGrow: 1,
+    backgroundColor: colors.background,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.lg,
+  },
   heading: { color: colors.maroon, fontSize: 32, fontWeight: '700' },
-  caption: { marginTop: spacing.xs, marginBottom: spacing.sm },
-  empty: { marginVertical: spacing.sm },
-  interests: { gap: spacing.xs, marginBottom: spacing.sm },
-  interest: {
+  caption: { marginTop: spacing.sm, marginBottom: spacing.md },
+  missing: { color: colors.primary },
+  empty: { marginVertical: spacing.md },
+  error: { gap: spacing.sm, marginVertical: spacing.md },
+  errorText: { color: colors.primary },
+  interests: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: spacing.sm,
+    marginBottom: spacing.md,
+  },
+  checkRow: {
     minHeight: 48,
-    borderWidth: 2,
-    borderColor: colors.text,
-    borderRadius: 8,
-    paddingHorizontal: spacing.sm,
     flexDirection: 'row',
     alignItems: 'center',
+    marginTop: spacing.sm,
   },
-  interestActive: { backgroundColor: '#F3F4F6' },
-  dot: { width: 18, height: 18, borderRadius: 9, borderWidth: 1, marginRight: spacing.xs },
-  interestText: { color: colors.text, fontWeight: '600' },
-  checkRow: { minHeight: 44, flexDirection: 'row', alignItems: 'center', marginTop: spacing.xs },
+  checkMissing: {
+    borderBottomWidth: 2,
+    borderBottomColor: colors.primary,
+  },
   checkbox: { width: 32, fontSize: 20 },
-  message: { color: colors.maroon, marginVertical: spacing.sm },
-  button: {
-    minHeight: 56,
-    borderWidth: 2,
-    borderColor: colors.text,
-    borderRadius: 28,
-    backgroundColor: colors.red,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  buttonPressed: { opacity: 0.8 },
-  buttonText: { color: colors.background, fontWeight: '700' },
+  message: { color: colors.primary, marginVertical: spacing.md },
 });

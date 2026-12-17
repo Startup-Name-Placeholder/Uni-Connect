@@ -16,6 +16,10 @@ export default function RootLayout() {
         <Stack.Screen name="auth/code" options={{ headerShown: false }} />
         <Stack.Screen name="match" options={{ headerShown: false }} />
         <Stack.Screen name="filter" options={{ headerShown: false }} />
+        <Stack.Screen name="invite-send" options={{ title: 'Send invite' }} />
+        <Stack.Screen name="invite" options={{ title: 'Invites' }} />
+        <Stack.Screen name="chats" options={{ title: 'Chats' }} />
+        <Stack.Screen name="chat/[matchId]" options={{ title: 'Chat' }} />
       </Stack>
     </SafeAreaProvider>
   );
