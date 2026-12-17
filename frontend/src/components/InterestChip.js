@@ -1,44 +1,40 @@
-import { StyleSheet, Text, View } from 'react-native';
-import { borders, colors, spacing, typography } from '../constants/theme';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { colors, fonts, spacing } from '../constants/theme';
 
-export function InterestChip({ label, color = 'yellow', style }) {
-  const dotColor = colors.interests[color];
-
-  if (!dotColor) {
-    throw new Error(`Unknown interest color: ${color}`);
-  }
+export function InterestChip({ label, color = 'yellow', selected = false, onPress, style }) {
+  const dotColor = colors.interests[color] ?? color;
+  const Container = onPress ? Pressable : View;
 
   return (
-    <View
+    <Container
       accessible
       accessibilityLabel={label}
-      style={[styles.chip, { borderColor: dotColor }, style]}
+      accessibilityRole={onPress ? 'checkbox' : undefined}
+      accessibilityState={onPress ? { checked: selected } : undefined}
+      hitSlop={onPress ? 4 : undefined}
+      onPress={onPress}
+      style={[styles.chip, selected && styles.selected, style]}
     >
       <View style={[styles.dot, { backgroundColor: dotColor }]} />
-      <Text style={styles.label}>{label}</Text>
-    </View>
+      <Text style={[styles.label, selected && styles.selectedLabel]}>{label}</Text>
+    </Container>
   );
 }
 
 const styles = StyleSheet.create({
   chip: {
-    minHeight: 32,
+    height: 36,
     flexDirection: 'row',
     alignItems: 'center',
-    alignSelf: 'flex-start',
-    paddingHorizontal: spacing.sm,
+    gap: spacing.sm,
+    paddingHorizontal: 12,
     borderWidth: 1,
-    borderRadius: borders.pill,
-    backgroundColor: colors.white,
+    borderColor: 'transparent',
+    borderRadius: 999,
+    backgroundColor: colors.chip,
   },
-  dot: {
-    width: 8,
-    height: 8,
-    marginRight: spacing.xs,
-    borderRadius: borders.pill,
-  },
-  label: {
-    color: colors.ink,
-    fontSize: typography.caption,
-  },
+  selected: { borderColor: colors.maroon, backgroundColor: colors.softRed },
+  dot: { width: 10, height: 10, borderRadius: 5 },
+  label: { fontFamily: fonts.semiBold, fontSize: 13, lineHeight: 20, color: colors.ink },
+  selectedLabel: { fontFamily: fonts.bold, color: colors.maroon },
 });

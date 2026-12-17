@@ -1,21 +1,14 @@
 import { useEffect, useRef, useState } from 'react';
-import {
-  ActivityIndicator,
-  KeyboardAvoidingView,
-  Platform,
-  Pressable,
-  StyleSheet,
-  Text,
-  TextInput,
-  View,
-} from 'react-native';
+import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
-import { AuthError, AuthFrame, BrandLogo } from '../../components/AuthFrame';
+import { AuthError, AuthFrame, ScreenHeading } from '../../components/AuthFrame';
 import { Button } from '../../components';
-import { borders, colors, spacing, typography } from '../../constants/theme';
+import { EmailCard } from '../../components/EmailCard';
+import { colors, fonts, shadows, spacing, text } from '../../constants/theme';
 import { requestEmailCode, verifyEmailCode } from '../../services/auth';
 
 const CODE_LENGTH = 6;
+const RESEND_SECONDS = 30;
 
 function firstParam(value) {
   return Array.isArray(value) ? value[0] : value;
@@ -30,6 +23,13 @@ export default function EmailCodeScreen() {
   const [activeIndex, setActiveIndex] = useState(0);
   const [errorMessage, setErrorMessage] = useState('');
   const [isLoading, setIsLoading] = useState(false);
+  const [secondsLeft, setSecondsLeft] = useState(RESEND_SECONDS);
+
+  useEffect(() => {
+    if (secondsLeft <= 0) return undefined;
+    const timer = setTimeout(() => setSecondsLeft((current) => current - 1), 1000);
+    return () => clearTimeout(timer);
+  }, [secondsLeft]);
 
   useEffect(() => {
     if (!email) {
@@ -81,7 +81,7 @@ export default function EmailCodeScreen() {
     setIsLoading(true);
     try {
       await verifyEmailCode(email, enteredCode);
-      router.replace('/');
+      router.replace(mode === 'signup' ? '/profile/setup' : '/');
     } catch (error) {
       setErrorMessage(
         error instanceof Error
@@ -94,7 +94,7 @@ export default function EmailCodeScreen() {
   }
 
   async function handleResend() {
-    if (!email || isLoading) {
+    if (!email || isLoading || secondsLeft > 0) {
       return;
     }
 
@@ -102,6 +102,7 @@ export default function EmailCodeScreen() {
     setIsLoading(true);
     try {
       await requestEmailCode(email, mode);
+      setSecondsLeft(RESEND_SECONDS);
       setCode(Array(CODE_LENGTH).fill(''));
       inputRefs.current[0]?.focus();
     } catch (error) {
@@ -119,42 +120,33 @@ export default function EmailCodeScreen() {
     return null;
   }
 
+  const canResend = !isLoading && secondsLeft <= 0;
+
   return (
-    <KeyboardAvoidingView
-      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-      style={styles.keyboard}
-    >
-      <AuthFrame contentStyle={styles.screen}>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="Change email address"
+    <AuthFrame
+      contentStyle={styles.content}
+      footer={(
+        <Button
           disabled={isLoading}
-          hitSlop={8}
-          onPress={() =>
-            router.replace({
-              pathname: '/auth/email',
-              params: mode ? { mode } : undefined,
-            })
-          }
-          style={styles.back}
-        >
-          <Text style={styles.backText}>Change email</Text>
-        </Pressable>
+          label={isLoading ? 'Verifying...' : 'Verify'}
+          onPress={handleVerify}
+        />
+      )}
+      onBack={() => router.replace({ pathname: '/auth/email', params: { mode } })}
+    >
+      <ScreenHeading
+        description="We sent a 6-digit code to your university address."
+        large
+        step="Step 1 of 2"
+        title="Check your email."
+      />
 
-        <BrandLogo />
+      <EmailCard>
+        <Text numberOfLines={1} style={text.field}>{email}</Text>
+      </EmailCard>
 
-        <View style={styles.heading}>
-          <Text style={styles.step}>STEP 2 OF 2</Text>
-          <Text accessibilityRole="header" style={styles.title}>
-            Check your email.
-          </Text>
-          <Text style={styles.description}>
-            Enter the 6-digit code sent to {email}.
-          </Text>
-        </View>
-
-        <AuthError message={errorMessage} />
-
+      <View style={styles.codeBlock}>
+        <Text style={styles.codeLabel}>Enter the 6-digit code</Text>
         <View style={styles.codeRow}>
           {code.map((digit, index) => (
             <TextInput
@@ -168,11 +160,7 @@ export default function EmailCodeScreen() {
               onChangeText={(value) => updateCode(value, index)}
               onFocus={() => setActiveIndex(index)}
               onKeyPress={({ nativeEvent }) => {
-                if (
-                  nativeEvent.key === 'Backspace' &&
-                  !code[index] &&
-                  index > 0
-                ) {
+                if (nativeEvent.key === 'Backspace' && !code[index] && index > 0) {
                   inputRefs.current[index - 1]?.focus();
                 }
               }}
@@ -182,124 +170,56 @@ export default function EmailCodeScreen() {
               selectionColor={colors.primary}
               style={[
                 styles.codeInput,
-                activeIndex === index && styles.activeCodeInput,
-                errorMessage && styles.invalidCodeInput,
+                (activeIndex === index || errorMessage) && styles.activeCodeInput,
               ]}
               textContentType={index === 0 ? 'oneTimeCode' : 'none'}
               value={digit}
             />
           ))}
         </View>
+      </View>
 
-        <Button
-          disabled={isLoading || code.some((digit) => !digit)}
-          label={isLoading ? 'Verifying...' : 'Verify'}
-          onPress={handleVerify}
-          style={styles.button}
-        />
-        {isLoading ? <ActivityIndicator color={colors.maroon} /> : null}
+      <AuthError message={errorMessage} />
 
-        <Pressable
-          accessibilityRole="button"
-          disabled={isLoading}
-          hitSlop={8}
-          onPress={handleResend}
-          style={styles.resend}
-        >
-          <Text style={styles.resendText}>Resend code</Text>
-        </Pressable>
-
-        <Text style={styles.footnote}>
-          If the email is not in your inbox, check your spam folder.
-        </Text>
-      </AuthFrame>
-    </KeyboardAvoidingView>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityState={{ disabled: !canResend }}
+        disabled={!canResend}
+        hitSlop={12}
+        onPress={handleResend}
+        style={styles.resend}
+      >
+        <Text style={styles.resendText}>Resend code</Text>
+        {secondsLeft > 0 ? (
+          <Text style={text.small}>0:{String(secondsLeft).padStart(2, '0')}</Text>
+        ) : null}
+      </Pressable>
+    </AuthFrame>
   );
 }
 
 const styles = StyleSheet.create({
-  keyboard: {
-    flex: 1,
-  },
-  screen: {
-    justifyContent: 'center',
-    gap: spacing.lg,
-  },
-  back: {
-    minHeight: 44,
-    minWidth: 44,
-    alignSelf: 'flex-start',
-    justifyContent: 'center',
-    paddingHorizontal: spacing.xs,
-  },
-  backText: {
-    color: colors.maroon,
-    fontSize: typography.body,
-    fontWeight: '600',
-  },
-  heading: {
-    gap: spacing.sm,
-  },
-  step: {
-    color: colors.maroon,
-    fontSize: typography.caption,
-    fontWeight: '700',
-    letterSpacing: 1,
-  },
-  title: {
-    color: colors.ink,
-    fontSize: typography.title,
-    fontWeight: '800',
-  },
-  description: {
-    color: colors.muted,
-    fontSize: typography.body,
-    lineHeight: 24,
-  },
-  codeRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    gap: spacing.xs,
-  },
+  content: { paddingTop: spacing.xl, gap: spacing.xl },
+  codeBlock: { gap: spacing.md },
+  codeLabel: { ...text.fieldLabel, textAlign: 'center' },
+  codeRow: { flexDirection: 'row', gap: spacing.sm },
   codeInput: {
     flex: 1,
-    maxWidth: 52,
-    minWidth: 40,
-    height: 56,
+    minWidth: 0,
+    height: 64,
     padding: 0,
-    borderWidth: borders.width,
-    borderColor: colors.grey,
-    borderRadius: borders.radius,
+    borderWidth: 2,
+    borderColor: 'transparent',
+    borderRadius: 16,
+    backgroundColor: colors.white,
+    boxShadow: shadows.cell,
     color: colors.ink,
-    fontSize: 22,
-    fontWeight: '700',
+    fontFamily: fonts.bold,
+    fontSize: 24,
     textAlign: 'center',
+    outlineWidth: 0,
   },
-  activeCodeInput: {
-    borderColor: colors.primary,
-  },
-  invalidCodeInput: {
-    borderColor: colors.primary,
-  },
-  button: {
-    width: '100%',
-  },
-  resend: {
-    minHeight: 44,
-    alignSelf: 'center',
-    justifyContent: 'center',
-    paddingHorizontal: spacing.md,
-  },
-  resendText: {
-    color: colors.maroon,
-    fontSize: typography.body,
-    fontWeight: '700',
-    textDecorationLine: 'underline',
-  },
-  footnote: {
-    color: colors.muted,
-    fontSize: typography.caption,
-    lineHeight: 18,
-    textAlign: 'center',
-  },
+  activeCodeInput: { borderColor: colors.primary },
+  resend: { flexDirection: 'row', alignSelf: 'center', gap: 6 },
+  resendText: { fontFamily: fonts.bold, fontSize: 13, lineHeight: 20, color: colors.maroon },
 });

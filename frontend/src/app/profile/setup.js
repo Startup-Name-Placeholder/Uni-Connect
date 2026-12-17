@@ -1,27 +1,15 @@
-import { router } from 'expo-router';
-import { ScrollView, StyleSheet, Text } from 'react-native';
+import { useRouter } from 'expo-router';
 import ProfileForm from '../../components/ProfileForm';
-import { colors, spacing } from '../../constants/theme';
 
 export default function ProfileSetupScreen() {
+  const router = useRouter();
+
   return (
-    <ScrollView contentContainerStyle={styles.container}>
-      <Text style={styles.heading}>Set up your profile</Text>
-      <ProfileForm onSaved={() => router.push('/interests')} />
-    </ScrollView>
+    <ProfileForm
+      onBack={() => (router.canGoBack() ? router.back() : router.replace('/'))}
+      step="Step 2 of 2"
+      title="Set up your profile."
+      withSetup
+    />
   );
 }
-
-const styles = StyleSheet.create({
-  container: {
-    flexGrow: 1,
-    backgroundColor: colors.background,
-    padding: spacing.sm,
-  },
-  heading: {
-    marginBottom: spacing.lg,
-    color: colors.maroon,
-    fontSize: 32,
-    fontWeight: '700',
-  },
-});

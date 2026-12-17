@@ -26,6 +26,15 @@ export async function requestEmailCode(email, mode) {
   );
 
   if (validationError) {
+    if (
+      validationError.message === 'Failed to fetch' ||
+      validationError.message?.toLowerCase().includes('network')
+    ) {
+      throw new Error(
+        'Could not connect to Supabase. Start Supabase locally or configure the staging URL and anon key in frontend/.env.',
+      );
+    }
+
     throw new Error(`Could not validate your university email: ${validationError.message}`);
   }
 

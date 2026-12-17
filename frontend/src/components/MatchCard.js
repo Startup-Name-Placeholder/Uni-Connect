@@ -1,237 +1,124 @@
 import { useState } from 'react';
-import {
-  Image,
-  Pressable,
-  StyleSheet,
-  Text,
-  View,
-} from 'react-native';
-import { borders, colors, spacing, typography } from '../constants/theme';
-import { Button, InterestChip } from './index';
+import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
+import { LinearGradient } from 'expo-linear-gradient';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { colors, fonts, shadows, spacing, text } from '../constants/theme';
+import { Button } from './Button';
+import { CloseIcon, PortraitArt, SparkleIcon, VerifiedIcon } from './icons';
+import { InterestChip } from './InterestChip';
 
-export function MatchCard({ profile, onClose, onFilter, onStart }) {
+export function MatchCard({ profile, message, onClose, onFilter, onStart }) {
   const [imageFailed, setImageFailed] = useState(false);
+  const insets = useSafeAreaInsets();
+  const showPhoto = profile.photoUrl && !imageFailed;
 
   return (
-    <View style={styles.card}>
+    <View style={styles.screen}>
       <View style={styles.photoArea}>
-        {profile.photoUrl && !imageFailed ? (
+        {showPhoto ? (
           <Image
             alt={`${profile.name}'s profile photo`}
             onError={() => setImageFailed(true)}
             resizeMode="cover"
             source={{ uri: profile.photoUrl }}
-            style={styles.photo}
+            style={styles.fill}
           />
         ) : (
-          <View
-            accessible
-            accessibilityLabel="Profile photo placeholder"
-            style={styles.photoPlaceholder}
-          >
-            <View style={styles.orbitOuter}>
-              <View style={styles.orbitInner}>
-                <View style={styles.avatarHead} />
-                <View style={styles.avatarShoulders} />
-              </View>
+          <View accessible accessibilityLabel="Profile photo placeholder" style={styles.fill}>
+            <LinearGradient colors={['#F8E7E9', '#C8919F']} style={StyleSheet.absoluteFill} />
+            <View style={StyleSheet.absoluteFill}>
+              <PortraitArt />
+            </View>
+            <View style={[styles.frost, styles.photoLabel]}>
+              <Text style={styles.frostText}>PROFILE PHOTO</Text>
             </View>
           </View>
         )}
+      </View>
 
-        <Button
-          label="Filters"
-          onPress={onFilter}
-          style={styles.filterButton}
-          textStyle={styles.filterLabel}
-          variant="secondary"
-        />
+      <View style={[styles.controls, { top: insets.top + 4 }]}>
         <Pressable
           accessibilityRole="button"
           accessibilityLabel="Close match"
-          hitSlop={8}
           onPress={onClose}
-          style={styles.closeButton}
+          style={[styles.frost, styles.close]}
         >
-          <Text style={styles.closeLabel}>X</Text>
+          <CloseIcon />
+        </Pressable>
+        {/* The match label doubles as the way into filters. */}
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Filter matches"
+          hitSlop={8}
+          onPress={onFilter}
+          style={[styles.frost, styles.context]}
+        >
+          <SparkleIcon />
+          <Text style={styles.frostText}>CAMPUS MATCH</Text>
         </Pressable>
       </View>
 
-      <View style={styles.details}>
-        <View style={styles.nameRow}>
-          <Text style={styles.name}>{profile.name}</Text>
-          {profile.verified ? (
-            <View
-              accessible
-              accessibilityLabel="Verified student"
-              style={styles.verifiedBadge}
-            >
-              <Text style={styles.verifiedCheck}>✓</Text>
+      <View style={[styles.sheet, { paddingBottom: Math.max(44, insets.bottom + 12) }]}>
+        <View style={styles.handle} />
+        <View style={styles.details}>
+          <View style={styles.nameRow}>
+            <Text style={styles.name}>{profile.name}</Text>
+            {profile.verified ? (
+              <View accessible accessibilityLabel="Verified student">
+                <VerifiedIcon />
+              </View>
+            ) : null}
+          </View>
+          <View style={styles.shared}>
+            <Text style={text.section}>Shared interests</Text>
+            <View style={styles.interests}>
+              {profile.sharedInterests.map((interest) => (
+                <InterestChip color={interest.color} key={interest.id} label={interest.name} />
+              ))}
             </View>
-          ) : null}
+          </View>
+          {message ? <Text accessibilityRole="status" style={styles.message}>{message}</Text> : null}
         </View>
-        <Text style={styles.subtitle}>{profile.major}</Text>
-
-        <Text style={styles.sectionLabel}>SHARED INTERESTS</Text>
-        <View style={styles.interests}>
-          {profile.sharedInterests.map((interest) => (
-            <InterestChip
-              color={interest.color}
-              key={interest.id}
-              label={interest.name}
-            />
-          ))}
-        </View>
-
-        <Button label="Start" onPress={onStart} style={styles.startButton} />
+        <Button label="Start" onPress={onStart} textStyle={styles.startLabel} />
       </View>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  card: {
-    width: '100%',
-    paddingBottom: spacing.sm,
-  },
-  photoArea: {
-    height: 370,
-    overflow: 'hidden',
-    backgroundColor: '#F6DCE1',
-  },
-  photo: {
-    width: '100%',
-    height: '100%',
-  },
-  photoPlaceholder: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: '#F6DCE1',
-  },
-  orbitOuter: {
-    width: 292,
-    height: 292,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderWidth: 1,
-    borderColor: '#E8B8C2',
-    borderRadius: 146,
-  },
-  orbitInner: {
-    width: 232,
-    height: 232,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderWidth: 1,
-    borderColor: '#E8B8C2',
-    borderRadius: 116,
-  },
-  avatarHead: {
-    width: 74,
-    height: 74,
-    borderRadius: 37,
-    backgroundColor: colors.maroon,
-  },
-  avatarShoulders: {
-    width: 148,
-    height: 92,
-    marginTop: spacing.sm,
-    borderTopLeftRadius: 74,
-    borderTopRightRadius: 74,
-    backgroundColor: colors.maroon,
-  },
-  filterButton: {
+  screen: { flex: 1, width: '100%', maxWidth: 480, alignSelf: 'center', backgroundColor: colors.canvas },
+  // The photo runs 48px underneath the sheet.
+  photoArea: { flex: 1, minHeight: 240, marginBottom: -48, overflow: 'hidden' },
+  fill: { flex: 1, width: '100%', height: '100%' },
+  frost: { alignItems: 'center', justifyContent: 'center', borderRadius: 999, backgroundColor: 'rgba(255, 255, 255, 0.3)' },
+  frostText: { ...text.eyebrow, color: colors.maroon },
+  photoLabel: { position: 'absolute', bottom: 76, alignSelf: 'center', paddingHorizontal: 12, paddingVertical: 6 },
+  controls: {
     position: 'absolute',
-    top: spacing.md,
-    left: spacing.md,
-    minHeight: 40,
-    borderWidth: 0,
-    backgroundColor: colors.white,
-  },
-  filterLabel: {
-    color: colors.maroon,
-    fontSize: typography.caption,
-  },
-  closeButton: {
-    position: 'absolute',
-    top: spacing.md,
-    right: spacing.md,
-    width: 44,
-    height: 44,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderRadius: borders.pill,
-    backgroundColor: colors.white,
-    shadowColor: colors.maroon,
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.12,
-    shadowRadius: 6,
-    elevation: 2,
-  },
-  closeLabel: {
-    color: colors.maroon,
-    fontSize: typography.body,
-    fontWeight: '700',
-  },
-  details: {
-    position: 'relative',
-    marginHorizontal: spacing.md,
-    marginTop: -spacing.lg,
-    padding: spacing.md,
-    borderRadius: 18,
-    backgroundColor: colors.white,
-    shadowColor: colors.maroon,
-    shadowOffset: { width: 0, height: 5 },
-    shadowOpacity: 0.12,
-    shadowRadius: 12,
-    elevation: 4,
-  },
-  nameRow: {
+    left: spacing.gutter,
+    right: spacing.gutter,
     flexDirection: 'row',
     alignItems: 'center',
-    gap: spacing.xs,
+    justifyContent: 'space-between',
   },
-  name: {
-    color: colors.ink,
-    fontSize: 22,
-    fontWeight: '800',
+  close: { width: 48, height: 48 },
+  context: { flexDirection: 'row', gap: 6, paddingHorizontal: 12, paddingVertical: 8 },
+  sheet: {
+    minHeight: 364,
+    gap: 12,
+    paddingTop: 12,
+    paddingHorizontal: spacing.gutter,
+    borderTopLeftRadius: 28,
+    borderTopRightRadius: 28,
+    backgroundColor: colors.white,
+    boxShadow: shadows.sheet,
   },
-  verifiedBadge: {
-    width: 22,
-    height: 22,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderRadius: 11,
-    backgroundColor: colors.interests.blue,
-  },
-  verifiedCheck: {
-    color: colors.white,
-    fontSize: 14,
-    fontWeight: '800',
-  },
-  subtitle: {
-    marginTop: spacing.xs,
-    color: colors.muted,
-    fontSize: typography.body,
-  },
-  sectionLabel: {
-    marginTop: spacing.md,
-    marginBottom: spacing.sm,
-    color: colors.maroon,
-    fontSize: typography.caption,
-    fontWeight: '700',
-    letterSpacing: 0.8,
-  },
-  interests: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: spacing.xs,
-  },
-  startButton: {
-    width: '100%',
-    marginTop: spacing.md,
-    minHeight: 52,
-    borderWidth: 1,
-    borderColor: colors.maroon,
-  },
+  handle: { width: 32, height: 4, alignSelf: 'center', borderRadius: 2, backgroundColor: colors.line },
+  details: { flex: 1, gap: 12 },
+  nameRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
+  name: { flexShrink: 1, fontFamily: fonts.extraBold, fontSize: 36, lineHeight: 44, letterSpacing: -1.4, color: colors.ink },
+  shared: { gap: spacing.sm },
+  interests: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
+  message: { ...text.small, textAlign: 'center' },
+  startLabel: { fontSize: 15, lineHeight: 20 },
 });

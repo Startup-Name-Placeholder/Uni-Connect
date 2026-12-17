@@ -30,7 +30,8 @@
           "photosPermission": "Uni+Connect needs access to a photo you choose for your profile.",
           "microphonePermission": false
         }
-      ]
+      ],
+      "expo-font"
     ]
   }
 }

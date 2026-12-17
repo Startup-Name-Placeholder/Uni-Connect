@@ -33,11 +33,11 @@ export async function saveProfile(profile) {
 
 export async function getInterests() {
   return [
-    { id: 'sports', name: 'Sports', colour: '#FACC15' },
-    { id: 'music', name: 'Music', colour: '#22C55E' },
-    { id: 'gaming', name: 'Gaming', colour: '#FB923C' },
-    { id: 'societies', name: 'Societies', colour: '#F472B6' },
-    { id: 'technology', name: 'Technology', colour: '#60A5FA' },
+    { id: 'sports', name: 'Sports', colour: '#F59155' },
+    { id: 'music', name: 'Music', colour: '#61BD78' },
+    { id: 'gaming', name: 'Gaming', colour: '#F7CA45' },
+    { id: 'societies', name: 'Societies', colour: '#EF82B2' },
+    { id: 'technology', name: 'Technology', colour: '#66AAEF' },
   ];
 }
 
