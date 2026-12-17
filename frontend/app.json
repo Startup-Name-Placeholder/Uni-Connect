@@ -25,7 +25,14 @@
     "plugins": [
       "expo-router",
       "expo-status-bar",
-      "@rnmapbox/maps"
+      "@rnmapbox/maps",
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Uni+Connect needs access to a photo you choose for your profile.",
+          "microphonePermission": false
+        }
+      ]
     ],
     "extra": {
       "router": {

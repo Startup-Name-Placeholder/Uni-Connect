@@ -8,6 +8,42 @@ values
   ('10000000-0000-0000-0000-000000000001', 'University A', 'a.ac.za'),
   ('10000000-0000-0000-0000-000000000002', 'University B', 'b.ac.za');
 
+insert into auth.users (
+  id, aud, role, email, created_at, updated_at,
+  raw_app_meta_data, raw_user_meta_data
+)
+values
+  (
+    '20000000-0000-0000-0000-000000000001',
+    'authenticated',
+    'authenticated',
+    'user-a@a.ac.za',
+    now(),
+    now(),
+    '{}'::jsonb,
+    '{}'::jsonb
+  ),
+  (
+    '20000000-0000-0000-0000-000000000002',
+    'authenticated',
+    'authenticated',
+    'user-c@a.ac.za',
+    now(),
+    now(),
+    '{}'::jsonb,
+    '{}'::jsonb
+  ),
+  (
+    '20000000-0000-0000-0000-000000000003',
+    'authenticated',
+    'authenticated',
+    'user-b@b.ac.za',
+    now(),
+    now(),
+    '{}'::jsonb,
+    '{}'::jsonb
+  );
+
 insert into public.profiles (id, university_id, name)
 values
   ('20000000-0000-0000-0000-000000000001', '10000000-0000-0000-0000-000000000001', 'User A'),
@@ -58,6 +94,7 @@ values (
 );
 
 set local role authenticated;
+select set_config('request.jwt.claim.role', 'authenticated', true);
 select set_config(
   'request.jwt.claim.sub',
   '20000000-0000-0000-0000-000000000001',
