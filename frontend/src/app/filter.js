@@ -12,7 +12,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { AuthError } from '../components/AuthFrame';
 import { Button, Card } from '../components';
-import { borders, colors, spacing, typography } from '../constants/theme';
+import { colors, spacing, typography } from '../constants/theme';
 import { getInterests } from '../services/accountService';
 
 const years = [
@@ -123,7 +123,7 @@ export default function FilterScreen() {
         </Text>
       </View>
 
-      <Card contentStyle={styles.section}>
+      <Card contentStyle={styles.section} style={styles.filterCard}>
         <Text style={styles.sectionTitle}>YEAR</Text>
         <View style={styles.yearOptions}>
           {years.map((option) => {
@@ -150,7 +150,7 @@ export default function FilterScreen() {
         </View>
       </Card>
 
-      <Card contentStyle={styles.section}>
+      <Card contentStyle={styles.section} style={styles.filterCard}>
         <Text style={styles.sectionTitle}>MAJOR</Text>
         <TextInput
           accessibilityLabel="Filter by major"
@@ -165,7 +165,7 @@ export default function FilterScreen() {
         />
       </Card>
 
-      <Card contentStyle={styles.section}>
+      <Card contentStyle={styles.section} style={styles.filterCard}>
         <Text style={styles.sectionTitle}>INTERESTS</Text>
         {isLoading ? (
           <ActivityIndicator color={colors.maroon} />
@@ -214,7 +214,13 @@ export default function FilterScreen() {
 
       <View style={styles.actions}>
         <Button label="Apply filters" onPress={applyFilters} />
-        <Button label="Reset" onPress={resetFilters} variant="outline" />
+        <Button
+          label="Reset"
+          onPress={resetFilters}
+          style={styles.resetButton}
+          textStyle={styles.resetLabel}
+          variant="outline"
+        />
       </View>
       </ScrollView>
     </SafeAreaView>
@@ -224,7 +230,7 @@ export default function FilterScreen() {
 const styles = StyleSheet.create({
   safeArea: {
     flex: 1,
-    backgroundColor: colors.white,
+    backgroundColor: colors.softRed,
   },
   container: {
     flexGrow: 1,
@@ -233,7 +239,7 @@ const styles = StyleSheet.create({
     alignSelf: 'center',
     padding: spacing.md,
     gap: spacing.md,
-    backgroundColor: colors.white,
+    backgroundColor: colors.softRed,
   },
   back: {
     minHeight: 44,
@@ -269,6 +275,15 @@ const styles = StyleSheet.create({
   section: {
     gap: spacing.sm,
   },
+  filterCard: {
+    borderWidth: 0,
+    borderRadius: 18,
+    shadowColor: colors.maroon,
+    shadowOffset: { width: 0, height: 3 },
+    shadowOpacity: 0.08,
+    shadowRadius: 10,
+    elevation: 2,
+  },
   sectionTitle: {
     color: colors.ink,
     fontSize: typography.caption,
@@ -288,27 +303,28 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     paddingHorizontal: spacing.sm,
     borderWidth: 1,
-    borderColor: colors.grey,
-    borderRadius: 22,
+    borderColor: '#E8C9D0',
+    borderRadius: 18,
+    backgroundColor: '#FFF8F9',
   },
   optionSelected: {
-    borderColor: colors.ink,
-    backgroundColor: colors.softRed,
+    borderColor: colors.maroon,
+    backgroundColor: colors.maroon,
   },
   yearLabel: {
     color: colors.ink,
     fontSize: typography.body,
   },
   selectedLabel: {
-    color: colors.maroon,
+    color: colors.white,
     fontWeight: '700',
   },
   majorInput: {
     minHeight: 48,
     paddingHorizontal: spacing.sm,
     borderWidth: 1,
-    borderColor: colors.grey,
-    borderRadius: borders.radius,
+    borderColor: '#E8C9D0',
+    borderRadius: 14,
     color: colors.ink,
     fontSize: typography.body,
   },
@@ -323,9 +339,9 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     paddingHorizontal: spacing.sm,
     borderWidth: 1,
-    borderColor: colors.grey,
-    borderRadius: 22,
-    backgroundColor: colors.white,
+    borderColor: '#E8C9D0',
+    borderRadius: 18,
+    backgroundColor: '#FFF8F9',
   },
   interestDot: {
     width: 8,
@@ -343,5 +359,13 @@ const styles = StyleSheet.create({
   },
   actions: {
     gap: spacing.sm,
+  },
+  resetButton: {
+    minHeight: 44,
+    borderWidth: 0,
+    backgroundColor: 'transparent',
+  },
+  resetLabel: {
+    color: colors.maroon,
   },
 });

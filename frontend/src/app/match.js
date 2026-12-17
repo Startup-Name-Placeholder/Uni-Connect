@@ -1,12 +1,6 @@
 import { useState } from 'react';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import {
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  Text,
-  View,
-} from 'react-native';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Button, Card } from '../components';
 import { MatchCard } from '../components/MatchCard';
@@ -53,62 +47,55 @@ export default function MatchScreen() {
   return (
     <SafeAreaView style={styles.safeArea}>
       <ScrollView contentContainerStyle={styles.container}>
-      <View style={styles.header}>
-        <View>
-          <Text style={styles.eyebrow}>MATCH PREVIEW</Text>
-          <Text accessibilityRole="header" style={styles.title}>
-            Find your people.
-          </Text>
-        </View>
-        <Pressable
-          accessibilityRole="button"
-          onPress={openFilters}
-          style={styles.filterButton}
-        >
-          <Text style={styles.filterLabel}>Filters</Text>
-        </Pressable>
-      </View>
-
-      {hasMatch ? (
-        <MatchCard
-          onClose={() => {
-            setDismissed(true);
-            setStartMessage('');
-          }}
-          onStart={() =>
-            setStartMessage(
-              'Invites will be available when matching is connected.',
-            )
-          }
-          profile={previewMatch}
-        />
-      ) : (
-        <Card contentStyle={styles.emptyCard}>
-          <Text style={styles.emptyTitle}>
-            {dismissed ? 'No new matches yet' : 'No results'}
-          </Text>
-          <Text style={styles.emptyDescription}>
-            {dismissed
-              ? 'Check back later.'
-              : 'Try widening your filters to find more people.'}
-          </Text>
-          <Button
-            label="Adjust filters"
-            onPress={openFilters}
-            style={styles.emptyButton}
+        {hasMatch ? (
+          <MatchCard
+            onClose={() => {
+              setDismissed(true);
+              setStartMessage('');
+            }}
+            onFilter={openFilters}
+            onStart={() =>
+              setStartMessage(
+                'Invites will be available when matching is connected.',
+              )
+            }
+            profile={previewMatch}
           />
-        </Card>
-      )}
+        ) : (
+          <View style={styles.emptyState}>
+            <Button
+              label="Filters"
+              onPress={openFilters}
+              style={styles.emptyFilterButton}
+              variant="secondary"
+            />
+            <Card contentStyle={styles.emptyCard} style={styles.emptyCardFrame}>
+              <Text style={styles.emptyTitle}>
+                {dismissed ? 'No new matches yet' : 'No results'}
+              </Text>
+              <Text style={styles.emptyDescription}>
+                {dismissed
+                  ? 'Check back later.'
+                  : 'Try widening your filters to find more people.'}
+              </Text>
+              <Button
+                label="Adjust filters"
+                onPress={openFilters}
+                style={styles.emptyButton}
+              />
+            </Card>
+          </View>
+        )}
 
-      {startMessage ? (
-        <Text accessibilityRole="status" style={styles.startMessage}>
-          {startMessage}
+        {startMessage ? (
+          <Text accessibilityRole="status" style={styles.startMessage}>
+            {startMessage}
+          </Text>
+        ) : null}
+        <Text style={styles.previewNote}>
+          This sample profile previews the card. Real matches will come from
+          the matching service.
         </Text>
-      ) : null}
-      <Text style={styles.previewNote}>
-        This sample profile previews the card. Real matches will come from the
-        matching service.
-      </Text>
       </ScrollView>
     </SafeAreaView>
   );
@@ -117,53 +104,39 @@ export default function MatchScreen() {
 const styles = StyleSheet.create({
   safeArea: {
     flex: 1,
-    backgroundColor: colors.white,
+    backgroundColor: colors.softRed,
   },
   container: {
     flexGrow: 1,
     width: '100%',
     maxWidth: 480,
     alignSelf: 'center',
+    paddingBottom: spacing.md,
+    backgroundColor: colors.softRed,
+  },
+  emptyState: {
+    flex: 1,
     padding: spacing.md,
     gap: spacing.md,
-    backgroundColor: colors.white,
   },
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: spacing.sm,
-  },
-  eyebrow: {
-    color: colors.maroon,
-    fontSize: typography.caption,
-    fontWeight: '700',
-    letterSpacing: 1,
-  },
-  title: {
-    marginTop: spacing.xs,
-    color: colors.ink,
-    fontSize: 28,
-    fontWeight: '800',
-  },
-  filterButton: {
+  emptyFilterButton: {
+    alignSelf: 'flex-end',
     minHeight: 44,
-    minWidth: 72,
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingHorizontal: spacing.sm,
-    borderWidth: 1,
-    borderColor: colors.ink,
-    borderRadius: 22,
+    borderWidth: 0,
   },
-  filterLabel: {
-    color: colors.ink,
-    fontSize: typography.caption,
-    fontWeight: '700',
+  emptyCardFrame: {
+    borderWidth: 0,
+    borderRadius: 20,
+    shadowColor: colors.maroon,
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.1,
+    shadowRadius: 12,
+    elevation: 3,
   },
   emptyCard: {
     alignItems: 'center',
     gap: spacing.sm,
+    paddingVertical: spacing.xl,
   },
   emptyTitle: {
     color: colors.ink,
@@ -182,12 +155,16 @@ const styles = StyleSheet.create({
     marginTop: spacing.sm,
   },
   startMessage: {
+    marginHorizontal: spacing.md,
+    marginTop: spacing.sm,
     color: colors.muted,
     fontSize: typography.body,
     textAlign: 'center',
   },
   previewNote: {
-    color: colors.muted,
+    marginHorizontal: spacing.lg,
+    marginTop: spacing.md,
+    color: colors.maroon,
     fontSize: typography.caption,
     lineHeight: 18,
     textAlign: 'center',

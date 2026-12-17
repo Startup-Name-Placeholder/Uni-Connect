@@ -6,11 +6,11 @@ export const previewMatch = {
   year: 2,
   verified: true,
   sharedInterests: [
-    { id: 'gaming', name: 'Gaming', color: 'orange' },
+    { id: 'gaming', name: 'Gaming', color: 'yellow' },
     { id: 'music', name: 'Music', color: 'green' },
-    { id: 'sports', name: 'Sports', color: 'yellow' },
-    { id: 'societies', name: 'Societies', color: 'pink' },
-    { id: 'technology', name: 'Technology', color: 'blue' },
+    { id: 'sports', name: 'Football', color: 'orange' },
+    { id: 'societies', name: 'Coding', color: 'pink' },
+    { id: 'technology', name: 'Art', color: 'blue' },
   ],
 };
 

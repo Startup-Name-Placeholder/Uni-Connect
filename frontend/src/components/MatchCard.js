@@ -7,21 +7,13 @@ import {
   View,
 } from 'react-native';
 import { borders, colors, spacing, typography } from '../constants/theme';
-import { Button, Card, InterestChip } from './index';
+import { Button, InterestChip } from './index';
 
-const yearLabels = {
-  1: '1st year',
-  2: '2nd year',
-  3: '3rd year',
-  4: '4th year',
-};
-
-export function MatchCard({ profile, onClose, onStart }) {
+export function MatchCard({ profile, onClose, onFilter, onStart }) {
   const [imageFailed, setImageFailed] = useState(false);
-  const yearLabel = yearLabels[profile.year] || `${profile.year} year`;
 
   return (
-    <Card style={styles.card} contentStyle={styles.cardContent}>
+    <View style={styles.card}>
       <View style={styles.photoArea}>
         {profile.photoUrl && !imageFailed ? (
           <Image
@@ -37,11 +29,22 @@ export function MatchCard({ profile, onClose, onStart }) {
             accessibilityLabel="Profile photo placeholder"
             style={styles.photoPlaceholder}
           >
-            <View style={styles.avatarHead} />
-            <View style={styles.avatarShoulders} />
+            <View style={styles.orbitOuter}>
+              <View style={styles.orbitInner}>
+                <View style={styles.avatarHead} />
+                <View style={styles.avatarShoulders} />
+              </View>
+            </View>
           </View>
         )}
 
+        <Button
+          label="Filters"
+          onPress={onFilter}
+          style={styles.filterButton}
+          textStyle={styles.filterLabel}
+          variant="secondary"
+        />
         <Pressable
           accessibilityRole="button"
           accessibilityLabel="Close match"
@@ -66,9 +69,7 @@ export function MatchCard({ profile, onClose, onStart }) {
             </View>
           ) : null}
         </View>
-        <Text style={styles.subtitle}>
-          {profile.major} · {yearLabel}
-        </Text>
+        <Text style={styles.subtitle}>{profile.major}</Text>
 
         <Text style={styles.sectionLabel}>SHARED INTERESTS</Text>
         <View style={styles.interests}>
@@ -81,26 +82,21 @@ export function MatchCard({ profile, onClose, onStart }) {
           ))}
         </View>
 
-        <Text style={styles.questNote}>
-          A quest starts after the other student accepts your invite.
-        </Text>
         <Button label="Start" onPress={onStart} style={styles.startButton} />
       </View>
-    </Card>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
   card: {
-    overflow: 'hidden',
-  },
-  cardContent: {
-    padding: 0,
+    width: '100%',
+    paddingBottom: spacing.sm,
   },
   photoArea: {
-    height: 280,
+    height: 370,
     overflow: 'hidden',
-    backgroundColor: colors.softRed,
+    backgroundColor: '#F6DCE1',
   },
   photo: {
     width: '100%',
@@ -110,42 +106,85 @@ const styles = StyleSheet.create({
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: '#F3D6D9',
+    backgroundColor: '#F6DCE1',
+  },
+  orbitOuter: {
+    width: 292,
+    height: 292,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderWidth: 1,
+    borderColor: '#E8B8C2',
+    borderRadius: 146,
+  },
+  orbitInner: {
+    width: 232,
+    height: 232,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderWidth: 1,
+    borderColor: '#E8B8C2',
+    borderRadius: 116,
   },
   avatarHead: {
-    width: 88,
-    height: 88,
-    borderRadius: 44,
-    backgroundColor: '#C68C96',
+    width: 74,
+    height: 74,
+    borderRadius: 37,
+    backgroundColor: colors.maroon,
   },
   avatarShoulders: {
-    width: 180,
-    height: 108,
+    width: 148,
+    height: 92,
     marginTop: spacing.sm,
-    borderTopLeftRadius: 90,
-    borderTopRightRadius: 90,
-    backgroundColor: '#C68C96',
+    borderTopLeftRadius: 74,
+    borderTopRightRadius: 74,
+    backgroundColor: colors.maroon,
+  },
+  filterButton: {
+    position: 'absolute',
+    top: spacing.md,
+    left: spacing.md,
+    minHeight: 40,
+    borderWidth: 0,
+    backgroundColor: colors.white,
+  },
+  filterLabel: {
+    color: colors.maroon,
+    fontSize: typography.caption,
   },
   closeButton: {
     position: 'absolute',
-    top: spacing.sm,
-    right: spacing.sm,
+    top: spacing.md,
+    right: spacing.md,
     width: 44,
     height: 44,
     alignItems: 'center',
     justifyContent: 'center',
-    borderWidth: borders.width,
-    borderColor: colors.ink,
     borderRadius: borders.pill,
     backgroundColor: colors.white,
+    shadowColor: colors.maroon,
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.12,
+    shadowRadius: 6,
+    elevation: 2,
   },
   closeLabel: {
-    color: colors.ink,
+    color: colors.maroon,
     fontSize: typography.body,
     fontWeight: '700',
   },
   details: {
+    position: 'relative',
+    marginHorizontal: spacing.md,
+    marginTop: -spacing.lg,
     padding: spacing.md,
+    borderRadius: 18,
+    backgroundColor: colors.white,
+    shadowColor: colors.maroon,
+    shadowOffset: { width: 0, height: 5 },
+    shadowOpacity: 0.12,
+    shadowRadius: 12,
+    elevation: 4,
   },
   nameRow: {
     flexDirection: 'row',
@@ -154,7 +193,7 @@ const styles = StyleSheet.create({
   },
   name: {
     color: colors.ink,
-    fontSize: 24,
+    fontSize: 22,
     fontWeight: '800',
   },
   verifiedBadge: {
@@ -178,7 +217,7 @@ const styles = StyleSheet.create({
   sectionLabel: {
     marginTop: spacing.md,
     marginBottom: spacing.sm,
-    color: colors.muted,
+    color: colors.maroon,
     fontSize: typography.caption,
     fontWeight: '700',
     letterSpacing: 0.8,
@@ -188,14 +227,11 @@ const styles = StyleSheet.create({
     flexWrap: 'wrap',
     gap: spacing.xs,
   },
-  questNote: {
-    marginTop: spacing.md,
-    marginBottom: spacing.sm,
-    color: colors.muted,
-    fontSize: typography.caption,
-    lineHeight: 18,
-  },
   startButton: {
     width: '100%',
+    marginTop: spacing.md,
+    minHeight: 52,
+    borderWidth: 1,
+    borderColor: colors.maroon,
   },
 });
