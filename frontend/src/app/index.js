@@ -1,50 +1,90 @@
-import { router } from 'expo-router';
+import { useRouter } from 'expo-router';
 import { StyleSheet, Text, View } from 'react-native';
-import { Button } from '../components';
-import { colors, spacing } from '../constants/theme';
+import { AuthFrame, BrandLogo } from '../components/AuthFrame';
+import { Button, Card } from '../components';
+import { borders, colors, spacing, typography } from '../constants/theme';
 
-export default function HomeScreen() {
+export default function WelcomeScreen() {
+  const router = useRouter();
+
+  function openEmail(mode) {
+    router.push({ pathname: '/auth/email', params: { mode } });
+  }
+
   return (
-    <View style={styles.container}>
-      <Text style={styles.title}>Uni-Connect</Text>
-      <Text style={styles.subtitle}>Your campus connection starts here.</Text>
-      <Button
-        label="Sign in with university email"
-        onPress={() => router.push('/auth/email')}
-        style={styles.signInButton}
-      />
-      <Button
-        label="Set up profile"
-        variant="outline"
-        onPress={() => router.push('/profile/setup')}
-        style={styles.profileButton}
-      />
-    </View>
+    <AuthFrame contentStyle={styles.screen}>
+      <BrandLogo />
+
+      <Card style={styles.hero} contentStyle={styles.heroContent}>
+        <Text style={styles.heroEyebrow}>YOUR CAMPUS, YOUR PEOPLE</Text>
+        <Text style={styles.heroTitle}>Find your people.</Text>
+        <Text style={styles.heroDescription}>
+          Meet people with shared interests and make campus feel like home.
+        </Text>
+      </Card>
+
+      <View style={styles.actions}>
+        <Button label="Sign up" onPress={() => openEmail('signup')} />
+        <Button
+          label="Log in"
+          variant="outline"
+          onPress={() => openEmail('login')}
+        />
+        <Button
+          label="Set up profile"
+          variant="secondary"
+          onPress={() => router.push('/profile/setup')}
+        />
+      </View>
+
+      <Text style={styles.footer}>
+        Built for finding your people and exploring campus together.
+      </Text>
+    </AuthFrame>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    alignItems: 'center',
+  screen: {
+    justifyContent: 'space-between',
+    gap: spacing.lg,
+  },
+  hero: {
+    flexGrow: 1,
     justifyContent: 'center',
-    backgroundColor: colors.background,
-    paddingHorizontal: spacing.md,
+    minHeight: 280,
+    borderRadius: borders.radius * 3,
+    backgroundColor: colors.primary,
   },
-  title: {
-    fontSize: 32,
+  heroContent: {
+    padding: spacing.lg,
+  },
+  heroEyebrow: {
+    color: colors.white,
+    fontSize: typography.caption,
     fontWeight: '700',
-    color: '#1f2937',
+    letterSpacing: 1.2,
   },
-  subtitle: {
-    marginTop: spacing.xs,
-    fontSize: 16,
-    color: '#4b5563',
+  heroTitle: {
+    marginTop: spacing.md,
+    color: colors.white,
+    fontSize: 36,
+    fontWeight: '800',
+    lineHeight: 42,
   },
-  signInButton: {
-    marginTop: spacing.lg,
+  heroDescription: {
+    marginTop: spacing.md,
+    color: colors.white,
+    fontSize: typography.body,
+    lineHeight: 24,
   },
-  profileButton: {
-    marginTop: spacing.sm,
+  actions: {
+    gap: spacing.sm,
+  },
+  footer: {
+    color: colors.muted,
+    fontSize: typography.caption,
+    lineHeight: 18,
+    textAlign: 'center',
   },
 });

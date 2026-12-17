@@ -1,18 +1,20 @@
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { colors } from '../constants/theme';
 
 export default function RootLayout() {
   return (
-    <>
+    <SafeAreaProvider>
       <StatusBar style="auto" />
-      <Stack>
-        <Stack.Screen name="index" options={{ title: 'Uni-Connect' }} />
+      <Stack screenOptions={{ contentStyle: { backgroundColor: colors.white } }}>
+        <Stack.Screen name="index" options={{ headerShown: false }} />
         <Stack.Screen name="profile/setup" options={{ title: 'Profile setup' }} />
         <Stack.Screen name="profile/edit" options={{ title: 'Edit profile' }} />
         <Stack.Screen name="interests" options={{ title: 'Interests' }} />
-        <Stack.Screen name="auth/email" options={{ title: 'Email sign in' }} />
-        <Stack.Screen name="auth/code" options={{ title: 'Verify email' }} />
+        <Stack.Screen name="auth/email" options={{ headerShown: false }} />
+        <Stack.Screen name="auth/code" options={{ headerShown: false }} />
       </Stack>
-    </>
+    </SafeAreaProvider>
   );
 }

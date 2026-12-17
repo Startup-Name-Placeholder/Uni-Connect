@@ -9,17 +9,28 @@ import {
   TextInput,
   View,
 } from 'react-native';
-import { router } from 'expo-router';
-import { Button } from '../../components';
+import { router, useLocalSearchParams } from 'expo-router';
+import { AuthError, AuthFrame, BrandLogo } from '../../components/AuthFrame';
+import { Button, Card } from '../../components';
 import { colors, spacing, typography } from '../../constants/theme';
 import { requestEmailCode } from '../../services/auth';
 
+function firstParam(value) {
+  return Array.isArray(value) ? value[0] : value;
+}
+
 export default function EmailSignInScreen() {
+  const params = useLocalSearchParams();
+  const mode = firstParam(params.mode) === 'signup' ? 'signup' : 'login';
   const [email, setEmail] = useState('');
   const [errorMessage, setErrorMessage] = useState('');
   const [isLoading, setIsLoading] = useState(false);
 
   async function handleContinue() {
+    if (isLoading) {
+      return;
+    }
+
     setErrorMessage('');
     setIsLoading(true);
 
@@ -27,10 +38,14 @@ export default function EmailSignInScreen() {
       const normalizedEmail = await requestEmailCode(email);
       router.push({
         pathname: '/auth/code',
-        params: { email: normalizedEmail },
+        params: { email: normalizedEmail, mode },
       });
     } catch (error) {
-      setErrorMessage(error instanceof Error ? error.message : 'Unable to send a sign-in code.');
+      setErrorMessage(
+        error instanceof Error
+          ? error.message
+          : 'Unable to send a sign-in code.',
+      );
     } finally {
       setIsLoading(false);
     }
@@ -39,43 +54,57 @@ export default function EmailSignInScreen() {
   return (
     <KeyboardAvoidingView
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-      style={styles.screen}
+      style={styles.keyboard}
     >
-      <View style={styles.content}>
-        <Text style={styles.logo}>
-          <Text style={styles.logoUni}>Uni</Text>
-          <Text style={styles.logoConnect}>+Connect</Text>
-        </Text>
-        <Text style={styles.title}>Sign in with your university email</Text>
-        <Text style={styles.description}>
-          We’ll send you a 6-digit code to verify your email.
-        </Text>
+      <AuthFrame contentStyle={styles.screen}>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Go back"
+          hitSlop={8}
+          onPress={() => router.replace('/')}
+          style={styles.back}
+        >
+          <Text style={styles.backText}>Back</Text>
+        </Pressable>
 
-        <Text style={styles.label}>University email</Text>
-        <TextInput
-          accessibilityLabel="University email"
-          autoCapitalize="none"
-          autoComplete="email"
-          autoCorrect={false}
-          keyboardType="email-address"
-          onChangeText={(value) => {
-            setEmail(value);
-            setErrorMessage('');
-          }}
-          placeholder="name@university.edu"
-          placeholderTextColor={colors.muted}
-          returnKeyType="done"
-          style={styles.input}
-          textContentType="emailAddress"
-          value={email}
-          onSubmitEditing={handleContinue}
-        />
+        <BrandLogo />
 
-        {errorMessage ? (
-          <Text accessibilityLiveRegion="polite" style={styles.error}>
-            {errorMessage}
+        <View style={styles.heading}>
+          <Text style={styles.step}>STEP 1 OF 2</Text>
+          <Text accessibilityRole="header" style={styles.title}>
+            {mode === 'signup'
+              ? 'Create your account'
+              : 'Sign in with your university email'}
           </Text>
-        ) : null}
+          <Text style={styles.description}>
+            We will send you a 6-digit code to verify your email.
+          </Text>
+        </View>
+
+        <Card contentStyle={styles.inputCard}>
+          <Text style={styles.label}>UNIVERSITY EMAIL</Text>
+          <TextInput
+            accessibilityLabel="University email"
+            autoCapitalize="none"
+            autoComplete="email"
+            autoCorrect={false}
+            keyboardType="email-address"
+            onChangeText={(value) => {
+              setEmail(value);
+              setErrorMessage('');
+            }}
+            onSubmitEditing={handleContinue}
+            placeholder="name@university.edu"
+            placeholderTextColor={colors.muted}
+            returnKeyType="go"
+            selectionColor={colors.primary}
+            style={styles.input}
+            textContentType="emailAddress"
+            value={email}
+          />
+        </Card>
+
+        <AuthError message={errorMessage} />
 
         <Button
           disabled={isLoading || !email.trim()}
@@ -84,80 +113,67 @@ export default function EmailSignInScreen() {
           style={styles.button}
         />
         {isLoading ? <ActivityIndicator color={colors.maroon} /> : null}
-        <Pressable
-          accessibilityRole="button"
-          hitSlop={8}
-          onPress={() => router.replace('/')}
-          style={styles.back}
-        >
-          <Text style={styles.backText}>Back</Text>
-        </Pressable>
-      </View>
+      </AuthFrame>
     </KeyboardAvoidingView>
   );
 }
 
 const styles = StyleSheet.create({
-  screen: {
+  keyboard: {
     flex: 1,
+  },
+  screen: {
     justifyContent: 'center',
-    backgroundColor: colors.white,
-  },
-  content: {
-    paddingHorizontal: spacing.md,
-    gap: spacing.sm,
-  },
-  logo: {
-    marginBottom: spacing.md,
-    fontSize: typography.title,
-    fontWeight: '800',
-  },
-  logoUni: {
-    color: colors.primary,
-  },
-  logoConnect: {
-    color: colors.maroon,
-  },
-  title: {
-    color: colors.ink,
-    fontSize: 24,
-    fontWeight: '700',
-  },
-  description: {
-    marginBottom: spacing.md,
-    color: colors.muted,
-    fontSize: typography.body,
-    lineHeight: 24,
-  },
-  label: {
-    color: colors.ink,
-    fontSize: typography.body,
-    fontWeight: '600',
-  },
-  input: {
-    minHeight: 56,
-    paddingHorizontal: spacing.md,
-    borderWidth: 2,
-    borderColor: colors.ink,
-    borderRadius: 8,
-    color: colors.ink,
-    fontSize: typography.body,
-  },
-  error: {
-    color: colors.primary,
-    fontSize: typography.caption,
-  },
-  button: {
-    marginTop: spacing.sm,
+    gap: spacing.lg,
   },
   back: {
     minHeight: 44,
-    alignItems: 'center',
+    minWidth: 44,
+    alignSelf: 'flex-start',
     justifyContent: 'center',
+    paddingHorizontal: spacing.xs,
   },
   backText: {
     color: colors.maroon,
     fontSize: typography.body,
     fontWeight: '600',
+  },
+  heading: {
+    gap: spacing.sm,
+  },
+  step: {
+    color: colors.maroon,
+    fontSize: typography.caption,
+    fontWeight: '700',
+    letterSpacing: 1,
+  },
+  title: {
+    color: colors.ink,
+    fontSize: typography.title,
+    fontWeight: '800',
+  },
+  description: {
+    color: colors.muted,
+    fontSize: typography.body,
+    lineHeight: 24,
+  },
+  inputCard: {
+    gap: spacing.xs,
+    paddingVertical: spacing.sm,
+  },
+  label: {
+    color: colors.muted,
+    fontSize: typography.caption,
+    fontWeight: '700',
+    letterSpacing: 0.8,
+  },
+  input: {
+    minHeight: 44,
+    padding: 0,
+    color: colors.ink,
+    fontSize: typography.body,
+  },
+  button: {
+    width: '100%',
   },
 });
