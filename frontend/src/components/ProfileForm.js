@@ -1,14 +1,13 @@
 import { useEffect, useState } from 'react';
 import {
-  ActivityIndicator,
   Image,
-  Pressable,
   StyleSheet,
   Text,
   TextInput,
   View,
 } from 'react-native';
 import * as ImagePicker from 'expo-image-picker';
+import { Button } from './Button';
 import { colors, spacing } from '../constants/theme';
 import { getProfile, saveProfile } from '../services/accountService';
 import { getProfilePhotoUrl, uploadProfilePhoto } from '../services/profilePhoto';
@@ -24,12 +23,31 @@ export default function ProfileForm({ onSaved }) {
   const [isPhotoUploading, setIsPhotoUploading] = useState(false);
   const [missing, setMissing] = useState([]);
   const [message, setMessage] = useState('');
+  const [loadError, setLoadError] = useState('');
+
+  async function loadProfile() {
+    setLoadError('');
+    setMessage('');
+    try {
+      const saved = await getProfile();
+      setProfile({
+        photo_url: saved.photo_url || '',
+        name: saved.name || '',
+        major: saved.major || '',
+        year: saved.year ? String(saved.year) : '',
+      });
+      if (saved.photo_url) {
+        const photoUrl = await getProfilePhotoUrl(saved.photo_url);
+        setPhotoPreview(photoUrl);
+      }
+    } catch (error) {
+      setLoadError(error instanceof Error ? error.message : 'Could not load the profile.');
+    }
+  }
 
   useEffect(() => {
-    let active = true;
     getProfile()
       .then(async (saved) => {
-        if (!active) return;
         setProfile({
           photo_url: saved.photo_url || '',
           name: saved.name || '',
@@ -37,18 +55,12 @@ export default function ProfileForm({ onSaved }) {
           year: saved.year ? String(saved.year) : '',
         });
         if (saved.photo_url) {
-          const photoUrl = await getProfilePhotoUrl(saved.photo_url);
-          if (active) setPhotoPreview(photoUrl);
+          setPhotoPreview(await getProfilePhotoUrl(saved.photo_url));
         }
       })
       .catch((error) => {
-        if (active) {
-          setMessage(error instanceof Error ? error.message : 'Could not load the profile.');
-        }
+        setLoadError(error instanceof Error ? error.message : 'Could not load the profile.');
       });
-    return () => {
-      active = false;
-    };
   }, []);
 
   async function handlePickPhoto() {
@@ -95,10 +107,18 @@ export default function ProfileForm({ onSaved }) {
     if (isPhotoUploading) return;
 
     const required = ['name', 'major', 'year'];
-    const nextMissing = required.filter((field) => !String(profile[field] || '').trim());
+    const nextMissing = required.filter((field) => {
+      if (!String(profile[field] || '').trim()) return true;
+      if (field === 'year') {
+        return !/^\d+$/.test(profile.year)
+          || Number(profile.year) < 1
+          || Number(profile.year) > 6;
+      }
+      return false;
+    });
     setMissing(nextMissing);
     if (nextMissing.length) {
-      setMessage('Complete the highlighted fields.');
+      setMessage('Complete the highlighted fields with a whole-number year from 1 to 6.');
       return;
     }
 
@@ -119,6 +139,12 @@ export default function ProfileForm({ onSaved }) {
 
   return (
     <View style={styles.form}>
+      {loadError ? (
+        <View style={styles.loadError}>
+          <Text style={styles.message}>{loadError}</Text>
+          <Button label="Retry" variant="outline" onPress={loadProfile} />
+        </View>
+      ) : null}
       <Text style={styles.label}>Profile photo</Text>
       {photoPreview ? (
         <Image
@@ -131,26 +157,13 @@ export default function ProfileForm({ onSaved }) {
           <Text style={styles.photoPlaceholderText}>No photo selected</Text>
         </View>
       )}
-      <Pressable
-        accessibilityRole="button"
+      <Button
+        label={isPhotoUploading ? 'Uploading...' : (profile.photo_url ? 'Change photo' : 'Choose photo')}
         accessibilityLabel="Choose profile photo"
-        accessibilityState={{ disabled: isPhotoUploading }}
         disabled={isPhotoUploading}
         onPress={handlePickPhoto}
-        style={({ pressed }) => [
-          styles.photoButton,
-          pressed && styles.buttonPressed,
-          isPhotoUploading && styles.buttonDisabled,
-        ]}
-      >
-        {isPhotoUploading ? (
-          <ActivityIndicator color={colors.text} />
-        ) : (
-          <Text style={styles.photoButtonText}>
-            {profile.photo_url ? 'Change photo' : 'Choose photo'}
-          </Text>
-        )}
-      </Pressable>
+        variant="outline"
+      />
 
       {[
         ['name', 'Name'],
@@ -171,27 +184,20 @@ export default function ProfileForm({ onSaved }) {
       ))}
 
       {message ? <Text style={styles.message}>{message}</Text> : null}
-      <Pressable
-        accessibilityRole="button"
+      <Button
+        label="Save profile"
         accessibilityLabel="Save profile"
-        accessibilityState={{ disabled: isPhotoUploading }}
         disabled={isPhotoUploading}
         onPress={handleSave}
-        style={({ pressed }) => [
-          styles.button,
-          pressed && styles.buttonPressed,
-          isPhotoUploading && styles.buttonDisabled,
-        ]}
-      >
-        <Text style={styles.buttonText}>Save profile</Text>
-      </Pressable>
+      />
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   form: { gap: spacing.sm },
-  label: { marginBottom: 6, color: colors.text, fontWeight: '600' },
+  loadError: { gap: spacing.sm },
+  label: { marginBottom: spacing.sm, color: colors.text, fontWeight: '600' },
   photoPreview: {
     width: 112,
     height: 112,
@@ -212,7 +218,7 @@ const styles = StyleSheet.create({
     backgroundColor: '#F3F4F6',
   },
   photoPlaceholderText: {
-    paddingHorizontal: spacing.xs,
+    paddingHorizontal: spacing.sm,
     color: colors.muted,
     fontSize: 12,
     textAlign: 'center',

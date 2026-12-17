@@ -16,10 +16,11 @@ const styles = StyleSheet.create({
   container: {
     flexGrow: 1,
     backgroundColor: colors.background,
-    padding: spacing.sm,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.lg,
   },
   heading: {
-    marginBottom: spacing.lg,
+    marginBottom: spacing.xl,
     color: colors.maroon,
     fontSize: 32,
     fontWeight: '700',
