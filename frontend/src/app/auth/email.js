@@ -35,7 +35,7 @@ export default function EmailSignInScreen() {
     setIsLoading(true);
 
     try {
-      const normalizedEmail = await requestEmailCode(email);
+      const normalizedEmail = await requestEmailCode(email, mode);
       router.push({
         pathname: '/auth/code',
         params: { email: normalizedEmail, mode },

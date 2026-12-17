@@ -24,7 +24,7 @@ function firstParam(value) {
 export default function EmailCodeScreen() {
   const params = useLocalSearchParams();
   const email = firstParam(params.email);
-  const mode = firstParam(params.mode);
+  const mode = firstParam(params.mode) === 'signup' ? 'signup' : 'login';
   const inputRefs = useRef([]);
   const [code, setCode] = useState(Array(CODE_LENGTH).fill(''));
   const [activeIndex, setActiveIndex] = useState(0);
@@ -101,7 +101,7 @@ export default function EmailCodeScreen() {
     setErrorMessage('');
     setIsLoading(true);
     try {
-      await requestEmailCode(email);
+      await requestEmailCode(email, mode);
       setCode(Array(CODE_LENGTH).fill(''));
       inputRefs.current[0]?.focus();
     } catch (error) {

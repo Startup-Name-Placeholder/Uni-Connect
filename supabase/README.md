@@ -36,6 +36,10 @@ npx supabase db reset
 npx supabase test db
 ```
 
+## UC-11 profile photos
+
+The UC-11 migration creates the private `profile-photos` bucket. Profile images are limited to 5 MiB and JPEG, PNG, or WebP. Users can replace/delete only their own `user-id/profile-photo` object; signed-in students at the same university can read photos using expiring signed URLs.
+
 ## UC-10 university email sign-in
 
 The UC-10 migration adds a public email-domain validation RPC and rejects unsupported email addresses when an auth user is created or changes email. Add each supported university and its email domain to `public.universities`; the table has no preconfigured institutions.

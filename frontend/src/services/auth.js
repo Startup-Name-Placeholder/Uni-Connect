@@ -13,7 +13,11 @@ export function normalizeEmail(email) {
   return normalizedEmail;
 }
 
-export async function requestEmailCode(email) {
+export async function requestEmailCode(email, mode) {
+  if (mode !== 'signup' && mode !== 'login') {
+    throw new Error('Choose sign up or log in before requesting a code.');
+  }
+
   const normalizedEmail = normalizeEmail(email);
   const client = getSupabaseClient();
   const { data: isSupported, error: validationError } = await client.rpc(
@@ -31,7 +35,7 @@ export async function requestEmailCode(email) {
 
   const { error } = await client.auth.signInWithOtp({
     email: normalizedEmail,
-    options: { shouldCreateUser: true },
+    options: { shouldCreateUser: mode === 'signup' },
   });
 
   if (error) {
