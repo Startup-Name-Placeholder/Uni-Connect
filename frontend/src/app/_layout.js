@@ -7,6 +7,8 @@ export default function RootLayout() {
       <StatusBar style="auto" />
       <Stack>
         <Stack.Screen name="index" options={{ title: 'Uni-Connect' }} />
+        <Stack.Screen name="auth/email" options={{ title: 'Email sign in' }} />
+        <Stack.Screen name="auth/code" options={{ title: 'Verify email' }} />
       </Stack>
     </>
   );

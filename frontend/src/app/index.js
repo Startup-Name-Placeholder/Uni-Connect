@@ -1,10 +1,17 @@
 import { StyleSheet, Text, View } from 'react-native';
+import { router } from 'expo-router';
+import { Button } from '../components';
 
 export default function HomeScreen() {
   return (
     <View style={styles.container}>
       <Text style={styles.title}>Uni-Connect</Text>
       <Text style={styles.subtitle}>Your campus connection starts here.</Text>
+      <Button
+        label="Sign in with university email"
+        onPress={() => router.push('/auth/email')}
+        style={styles.signInButton}
+      />
     </View>
   );
 }
@@ -26,5 +33,8 @@ const styles = StyleSheet.create({
     marginTop: 8,
     fontSize: 16,
     color: '#4b5563',
+  },
+  signInButton: {
+    marginTop: 24,
   },
 });
