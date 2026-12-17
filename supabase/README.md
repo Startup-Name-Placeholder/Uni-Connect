@@ -1,0 +1,37 @@
+# Supabase
+
+This directory holds the local configuration for your Supabase project, along with the migrations, functions, and seed data you add over time. Commit it to version control, but leave out local CLI state such as `.temp/` and any file with secrets, like `functions/.env`.
+
+Run `supabase --help` to see what the CLI can do, or read the [local development guide](https://supabase.com/docs/guides/local-development).
+
+[Supabase](https://supabase.com) is an open source Postgres development platform.
+
+## UC-03 staging setup
+
+The initial schema is in `migrations/20261217090000_uc03_initial_schema.sql`.
+
+To run the schema locally:
+
+```sh
+npx supabase start
+npx supabase db reset
+```
+
+For a hosted staging project:
+
+1. Create a separate Supabase staging project.
+2. Run `npx supabase link --project-ref <staging-project-ref>`.
+3. Run `npx supabase db push`.
+
+Do not commit staging or production credentials. Use Supabase environment variables and EAS secrets for app configuration.
+
+## UC-04 access rules
+
+The UC-04 migration adds RLS policies and a safe quest view that omits `qr_code`.
+Run the access-rule tests locally after starting Docker:
+
+```sh
+npx supabase start
+npx supabase db reset
+npx supabase test db
+```
