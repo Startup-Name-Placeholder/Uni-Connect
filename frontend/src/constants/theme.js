@@ -13,6 +13,10 @@ export const colors = {
     pink: '#F178B6',
     blue: '#56A3E8',
   },
+  // Compatibility aliases for account screens while UC-02 theme consumers settle.
+  red: '#E31B23',
+  text: '#111111',
+  background: '#FFFFFF',
 };
 
 export const spacing = {
