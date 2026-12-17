@@ -1,10 +1,10 @@
 import { useState } from 'react';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { StyleSheet, Text } from 'react-native';
+import { AuthFrame } from '../components/AuthFrame';
 import { Button, Card } from '../components';
 import { MatchCard } from '../components/MatchCard';
-import { colors, spacing, typography } from '../constants/theme';
+import { spacing, text } from '../constants/theme';
 import { matchesPreviewFilters, previewMatch } from '../constants/matching';
 
 function firstParam(value) {
@@ -44,129 +44,39 @@ export default function MatchScreen() {
     );
   }
 
-  return (
-    <SafeAreaView style={styles.safeArea}>
-      <ScrollView contentContainerStyle={styles.container}>
-        {hasMatch ? (
-          <MatchCard
-            onClose={() => {
-              setDismissed(true);
-              setStartMessage('');
-            }}
-            onFilter={openFilters}
-            onStart={() =>
-              setStartMessage(
-                'Invites will be available when matching is connected.',
-              )
-            }
-            profile={previewMatch}
-          />
-        ) : (
-          <View style={styles.emptyState}>
-            <Button
-              label="Filters"
-              onPress={openFilters}
-              style={styles.emptyFilterButton}
-              variant="secondary"
-            />
-            <Card contentStyle={styles.emptyCard} style={styles.emptyCardFrame}>
-              <Text style={styles.emptyTitle}>
-                {dismissed ? 'No new matches yet' : 'No results'}
-              </Text>
-              <Text style={styles.emptyDescription}>
-                {dismissed
-                  ? 'Check back later.'
-                  : 'Try widening your filters to find more people.'}
-              </Text>
-              <Button
-                label="Adjust filters"
-                onPress={openFilters}
-                style={styles.emptyButton}
-              />
-            </Card>
-          </View>
-        )}
+  if (hasMatch) {
+    return (
+      <MatchCard
+        message={startMessage}
+        onClose={() => {
+          setDismissed(true);
+          setStartMessage('');
+        }}
+        onFilter={openFilters}
+        onStart={() => setStartMessage('Invites will be available when matching is connected.')}
+        profile={previewMatch}
+      />
+    );
+  }
 
-        {startMessage ? (
-          <Text accessibilityRole="status" style={styles.startMessage}>
-            {startMessage}
-          </Text>
-        ) : null}
-        <Text style={styles.previewNote}>
-          This sample profile previews the card. Real matches will come from
-          the matching service.
+  return (
+    <AuthFrame
+      contentStyle={styles.empty}
+      footer={<Button label="Adjust filters" onPress={openFilters} />}
+    >
+      <Card contentStyle={styles.emptyCard}>
+        <Text style={styles.emptyTitle}>{dismissed ? 'No new matches yet' : 'No results'}</Text>
+        <Text style={styles.emptyDescription}>
+          {dismissed ? 'Check back later.' : 'Try widening your filters to find more people.'}
         </Text>
-      </ScrollView>
-    </SafeAreaView>
+      </Card>
+    </AuthFrame>
   );
 }
 
 const styles = StyleSheet.create({
-  safeArea: {
-    flex: 1,
-    backgroundColor: colors.softRed,
-  },
-  container: {
-    flexGrow: 1,
-    width: '100%',
-    maxWidth: 480,
-    alignSelf: 'center',
-    paddingBottom: spacing.md,
-    backgroundColor: colors.softRed,
-  },
-  emptyState: {
-    flex: 1,
-    padding: spacing.md,
-    gap: spacing.md,
-  },
-  emptyFilterButton: {
-    alignSelf: 'flex-end',
-    minHeight: 44,
-    borderWidth: 0,
-  },
-  emptyCardFrame: {
-    borderWidth: 0,
-    borderRadius: 20,
-    shadowColor: colors.maroon,
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.1,
-    shadowRadius: 12,
-    elevation: 3,
-  },
-  emptyCard: {
-    alignItems: 'center',
-    gap: spacing.sm,
-    paddingVertical: spacing.xl,
-  },
-  emptyTitle: {
-    color: colors.ink,
-    fontSize: 22,
-    fontWeight: '800',
-    textAlign: 'center',
-  },
-  emptyDescription: {
-    color: colors.muted,
-    fontSize: typography.body,
-    lineHeight: 24,
-    textAlign: 'center',
-  },
-  emptyButton: {
-    width: '100%',
-    marginTop: spacing.sm,
-  },
-  startMessage: {
-    marginHorizontal: spacing.md,
-    marginTop: spacing.sm,
-    color: colors.muted,
-    fontSize: typography.body,
-    textAlign: 'center',
-  },
-  previewNote: {
-    marginHorizontal: spacing.lg,
-    marginTop: spacing.md,
-    color: colors.maroon,
-    fontSize: typography.caption,
-    lineHeight: 18,
-    textAlign: 'center',
-  },
+  empty: { justifyContent: 'center' },
+  emptyCard: { alignItems: 'center', gap: spacing.sm, paddingVertical: spacing.xl },
+  emptyTitle: { ...text.section, textAlign: 'center' },
+  emptyDescription: { ...text.small, textAlign: 'center' },
 });

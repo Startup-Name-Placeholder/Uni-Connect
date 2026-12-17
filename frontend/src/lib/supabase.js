@@ -13,9 +13,16 @@ export function getSupabaseClient() {
   const url = process.env.EXPO_PUBLIC_SUPABASE_URL;
   const key = process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY;
 
-  if (!url || !key) {
+  if (
+    !url ||
+    !key ||
+    url.includes('your-staging-project') ||
+    url.includes('your-project') ||
+    key === 'your-supabase-anon-key' ||
+    key === 'your-staging-anon-key'
+  ) {
     throw new Error(
-      'Supabase is not configured. Set EXPO_PUBLIC_SUPABASE_URL and EXPO_PUBLIC_SUPABASE_ANON_KEY in frontend/.env.',
+      'Supabase is not configured. Copy frontend/.env.example to frontend/.env and set EXPO_PUBLIC_SUPABASE_URL and EXPO_PUBLIC_SUPABASE_ANON_KEY.',
     );
   }
 

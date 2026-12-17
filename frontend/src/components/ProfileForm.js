@@ -1,18 +1,17 @@
 import { useEffect, useState } from 'react';
-import {
-  Image,
-  StyleSheet,
-  Text,
-  TextInput,
-  View,
-} from 'react-native';
+import { ActivityIndicator, Image, Pressable, StyleSheet, Text, View } from 'react-native';
 import * as ImagePicker from 'expo-image-picker';
-import { Button } from './Button';
-import { colors, spacing } from '../constants/theme';
-import { getProfile, saveProfile } from '../services/accountService';
+import { LinearGradient } from 'expo-linear-gradient';
+import { colors, fonts, gradients, spacing, text } from '../constants/theme';
+import { getInterests, getProfile, saveInterests, saveProfile } from '../services/accountService';
 import { getProfilePhotoUrl, uploadProfilePhoto } from '../services/profilePhoto';
+import { AuthFrame, ScreenHeading } from './AuthFrame';
+import { Button } from './Button';
+import { Card } from './Card';
+import { AvatarIcon, PlusIcon } from './icons';
+import { ConsentCard, InterestPicker, TextField, YearSelector } from './ProfileFields';
 
-export default function ProfileForm({ onSaved }) {
+export default function ProfileForm({ step, title, onBack, withSetup = false }) {
   const [profile, setProfile] = useState({
     photo_url: '',
     name: '',
@@ -24,6 +23,10 @@ export default function ProfileForm({ onSaved }) {
   const [missing, setMissing] = useState([]);
   const [message, setMessage] = useState('');
   const [loadError, setLoadError] = useState('');
+  const [interests, setInterests] = useState([]);
+  const [selected, setSelected] = useState([]);
+  const [adultConfirmed, setAdultConfirmed] = useState(false);
+  const [termsAccepted, setTermsAccepted] = useState(false);
 
   async function loadProfile() {
     setLoadError('');
@@ -37,8 +40,9 @@ export default function ProfileForm({ onSaved }) {
         year: saved.year ? String(saved.year) : '',
       });
       if (saved.photo_url) {
-        const photoUrl = await getProfilePhotoUrl(saved.photo_url);
-        setPhotoPreview(photoUrl);
+        setPhotoPreview(await getProfilePhotoUrl(saved.photo_url));
+      } else {
+        setPhotoPreview(null);
       }
     } catch (error) {
       setLoadError(error instanceof Error ? error.message : 'Could not load the profile.');
@@ -46,8 +50,10 @@ export default function ProfileForm({ onSaved }) {
   }
 
   useEffect(() => {
+    let active = true;
     getProfile()
       .then(async (saved) => {
+        if (!active) return;
         setProfile({
           photo_url: saved.photo_url || '',
           name: saved.name || '',
@@ -56,12 +62,38 @@ export default function ProfileForm({ onSaved }) {
         });
         if (saved.photo_url) {
           setPhotoPreview(await getProfilePhotoUrl(saved.photo_url));
+        } else {
+          setPhotoPreview(null);
         }
       })
       .catch((error) => {
-        setLoadError(error instanceof Error ? error.message : 'Could not load the profile.');
+        if (active) {
+          setLoadError(error instanceof Error ? error.message : 'Could not load the profile.');
+        }
       });
-  }, []);
+
+    if (withSetup) {
+      getInterests()
+        .then((available) => {
+          if (active) setInterests(available);
+        })
+        .catch((error) => {
+          if (active) {
+            setMessage(error instanceof Error ? error.message : 'Interests are unavailable.');
+          }
+        });
+    }
+
+    return () => {
+      active = false;
+    };
+  }, [withSetup]);
+
+  function toggleInterest(id) {
+    setSelected((current) => (
+      current.includes(id) ? current.filter((item) => item !== id) : [...current, id]
+    ));
+  }
 
   async function handlePickPhoto() {
     setMessage('');
@@ -116,16 +148,26 @@ export default function ProfileForm({ onSaved }) {
       }
       return false;
     });
+    if (withSetup) {
+      if (!adultConfirmed) nextMissing.push('adult');
+      if (!termsAccepted) nextMissing.push('terms');
+    }
     setMissing(nextMissing);
     if (nextMissing.length) {
       setMessage('Complete the highlighted fields with a whole-number year from 1 to 6.');
       return;
     }
+    if (withSetup && (selected.length < 3 || !adultConfirmed || !termsAccepted)) {
+      setMessage('Select at least 3 interests, confirm 18+, and accept the terms.');
+      return;
+    }
 
     try {
       await saveProfile({ ...profile, year: Number(profile.year) });
+      if (withSetup) {
+        await saveInterests(selected, adultConfirmed, new Date().toISOString());
+      }
       setMessage('Profile saved.');
-      onSaved?.();
     } catch (error) {
       setMessage(error.message === 'Points and verified status cannot be edited.'
         ? 'Points and verified status are managed by Uni+Connect.'
@@ -133,125 +175,138 @@ export default function ProfileForm({ onSaved }) {
     }
   }
 
-  function fieldStyle(field) {
-    return [styles.input, missing.includes(field) && styles.inputMissing];
+  function update(field, value) {
+    setProfile((current) => ({ ...current, [field]: value }));
   }
 
   return (
-    <View style={styles.form}>
-      {loadError ? (
-        <View style={styles.loadError}>
-          <Text style={styles.message}>{loadError}</Text>
-          <Button label="Retry" variant="outline" onPress={loadProfile} />
-        </View>
-      ) : null}
-      <Text style={styles.label}>Profile photo</Text>
-      {photoPreview ? (
-        <Image
-          accessibilityLabel="Profile photo preview"
-          source={{ uri: photoPreview }}
-          style={styles.photoPreview}
+    <AuthFrame
+      contentStyle={styles.content}
+      footer={(
+        <Button
+          accessibilityLabel={withSetup ? 'Continue' : 'Save profile'}
+          disabled={isPhotoUploading}
+          label={withSetup ? 'Continue' : 'Save profile'}
+          onPress={handleSave}
         />
-      ) : (
-        <View accessibilityLabel="No profile photo selected" style={styles.photoPlaceholder}>
-          <Text style={styles.photoPlaceholderText}>No photo selected</Text>
-        </View>
       )}
-      <Button
-        label={isPhotoUploading ? 'Uploading...' : (profile.photo_url ? 'Change photo' : 'Choose photo')}
+      footerGap={36}
+      onBack={onBack}
+    >
+      <ScreenHeading step={step} title={title} />
+
+      {loadError ? (
+        <>
+          <Text accessibilityRole="alert" style={styles.message}>{loadError}</Text>
+          <Button label="Retry" variant="outline" onPress={loadProfile} />
+        </>
+      ) : null}
+
+      <Pressable
+        accessibilityRole="button"
         accessibilityLabel="Choose profile photo"
         disabled={isPhotoUploading}
         onPress={handlePickPhoto}
-        variant="outline"
-      />
-
-      {[
-        ['name', 'Name'],
-        ['major', 'Major'],
-        ['year', 'Year'],
-      ].map(([field, label]) => (
-        <View key={field}>
-          <Text style={styles.label}>{label}</Text>
-          <TextInput
-            value={profile[field]}
-            onChangeText={(value) => setProfile((current) => ({ ...current, [field]: value }))}
-            style={fieldStyle(field)}
-            placeholder={label}
-            accessibilityLabel={label}
-            keyboardType={field === 'year' ? 'number-pad' : 'default'}
-          />
+        style={styles.photo}
+      >
+        <View>
+          <View style={[styles.circle, photoPreview && styles.circleFilled]}>
+            {photoPreview ? (
+              <Image
+                accessibilityLabel="Profile photo preview"
+                source={{ uri: photoPreview }}
+                style={styles.preview}
+              />
+            ) : (
+              <AvatarIcon />
+            )}
+          </View>
+          <View style={styles.badge}>
+            <LinearGradient {...gradients.primary} style={StyleSheet.absoluteFill} />
+            <View>
+              {isPhotoUploading ? <ActivityIndicator color={colors.white} size="small" /> : <PlusIcon />}
+            </View>
+          </View>
         </View>
-      ))}
+        <Text style={styles.photoLabel}>{profile.photo_url ? 'Change photo' : 'Add photo'}</Text>
+      </Pressable>
 
-      {message ? <Text style={styles.message}>{message}</Text> : null}
-      <Button
-        label="Save profile"
-        accessibilityLabel="Save profile"
-        disabled={isPhotoUploading}
-        onPress={handleSave}
-      />
-    </View>
+      <Card contentStyle={styles.fields}>
+        <TextField
+          label="Full name"
+          missing={missing.includes('name')}
+          onChangeText={(value) => update('name', value)}
+          placeholder="Your name"
+          value={profile.name}
+        />
+        <TextField
+          label="Major"
+          missing={missing.includes('major')}
+          onChangeText={(value) => update('major', value)}
+          placeholder="Your major"
+          value={profile.major}
+        />
+        <YearSelector
+          missing={missing.includes('year')}
+          onChange={(value) => update('year', value)}
+          value={profile.year}
+        />
+      </Card>
+
+      {withSetup ? (
+        <>
+          <View style={styles.interests}>
+            <Text style={text.fieldLabel}>Interests</Text>
+            <InterestPicker interests={interests} onToggle={toggleInterest} selected={selected} />
+          </View>
+          <ConsentCard
+            adult={adultConfirmed}
+            missingAdult={missing.includes('adult')}
+            missingTerms={missing.includes('terms')}
+            onToggleAdult={() => setAdultConfirmed((current) => !current)}
+            onToggleTerms={() => setTermsAccepted((current) => !current)}
+            terms={termsAccepted}
+          />
+        </>
+      ) : null}
+
+      {message ? <Text accessibilityRole="alert" style={styles.message}>{message}</Text> : null}
+    </AuthFrame>
   );
 }
 
 const styles = StyleSheet.create({
-  form: { gap: spacing.sm },
-  loadError: { gap: spacing.sm },
-  label: { marginBottom: spacing.sm, color: colors.text, fontWeight: '600' },
-  photoPreview: {
-    width: 112,
-    height: 112,
-    alignSelf: 'center',
-    borderRadius: 56,
-    borderWidth: 2,
-    borderColor: colors.text,
-  },
-  photoPlaceholder: {
-    width: 112,
-    height: 112,
-    alignSelf: 'center',
+  content: { paddingVertical: spacing.md, gap: spacing.md },
+  photo: { alignSelf: 'center', alignItems: 'center', gap: spacing.sm },
+  circle: {
+    width: 72,
+    height: 72,
+    overflow: 'hidden',
     alignItems: 'center',
     justifyContent: 'center',
     borderWidth: 2,
-    borderColor: colors.text,
-    borderRadius: 56,
-    backgroundColor: '#F3F4F6',
+    borderStyle: 'dashed',
+    borderColor: colors.dashed,
+    borderRadius: 36,
+    backgroundColor: colors.softRed,
   },
-  photoPlaceholderText: {
-    paddingHorizontal: spacing.sm,
-    color: colors.muted,
-    fontSize: 12,
-    textAlign: 'center',
-  },
-  photoButton: {
-    minHeight: 44,
+  circleFilled: { borderStyle: 'solid' },
+  preview: { width: '100%', height: '100%' },
+  badge: {
+    position: 'absolute',
+    right: -3,
+    bottom: -3,
+    width: 28,
+    height: 28,
+    overflow: 'hidden',
     alignItems: 'center',
     justifyContent: 'center',
     borderWidth: 2,
-    borderColor: colors.text,
-    borderRadius: 8,
+    borderColor: colors.canvas,
+    borderRadius: 14,
   },
-  photoButtonText: { color: colors.text, fontWeight: '600' },
-  input: {
-    minHeight: 48,
-    borderWidth: 2,
-    borderColor: colors.text,
-    borderRadius: 8,
-    paddingHorizontal: spacing.sm,
-    backgroundColor: colors.background,
-  },
-  inputMissing: { borderColor: colors.red },
-  message: { color: colors.maroon },
-  button: {
-    minHeight: 56,
-    borderWidth: 2,
-    borderColor: colors.text,
-    borderRadius: 28,
-    backgroundColor: colors.red,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  buttonPressed: { opacity: 0.8 },
-  buttonDisabled: { opacity: 0.5 },
-  buttonText: { color: colors.background, fontWeight: '700', fontSize: 16 },
+  photoLabel: { fontFamily: fonts.bold, fontSize: 13, lineHeight: 20, color: colors.maroon },
+  fields: { gap: spacing.md },
+  interests: { gap: 12 },
+  message: { ...text.small, color: colors.maroon, textAlign: 'center' },
 });

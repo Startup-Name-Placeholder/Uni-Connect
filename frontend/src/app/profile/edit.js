@@ -1,27 +1,13 @@
-import { ScrollView, StyleSheet, Text } from 'react-native';
+import { useRouter } from 'expo-router';
 import ProfileForm from '../../components/ProfileForm';
-import { colors, spacing } from '../../constants/theme';
 
 export default function ProfileEditScreen() {
+  const router = useRouter();
+
   return (
-    <ScrollView contentContainerStyle={styles.container}>
-      <Text style={styles.heading}>Edit your profile</Text>
-      <ProfileForm />
-    </ScrollView>
+    <ProfileForm
+      onBack={() => (router.canGoBack() ? router.back() : router.replace('/'))}
+      title="Edit your profile."
+    />
   );
 }
-
-const styles = StyleSheet.create({
-  container: {
-    flexGrow: 1,
-    backgroundColor: colors.background,
-    paddingHorizontal: spacing.md,
-    paddingVertical: spacing.lg,
-  },
-  heading: {
-    marginBottom: spacing.xl,
-    color: colors.maroon,
-    fontSize: 32,
-    fontWeight: '700',
-  },
-});

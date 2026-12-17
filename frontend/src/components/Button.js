@@ -1,19 +1,11 @@
+import { LinearGradient } from 'expo-linear-gradient';
 import { Pressable, StyleSheet, Text } from 'react-native';
-import { borders, colors, spacing, typography } from '../constants/theme';
+import { colors, fonts, gradients, shadows, spacing } from '../constants/theme';
 
 const variants = {
-  primary: {
-    button: { backgroundColor: colors.primary },
-    label: { color: colors.white },
-  },
-  secondary: {
-    button: { backgroundColor: colors.softRed },
-    label: { color: colors.maroon },
-  },
-  outline: {
-    button: { backgroundColor: colors.white },
-    label: { color: colors.ink },
-  },
+  primary: { button: { boxShadow: shadows.primary }, label: { color: colors.white } },
+  secondary: { button: { backgroundColor: colors.softRed }, label: { color: colors.maroon } },
+  outline: { button: { backgroundColor: 'transparent' }, label: { color: colors.maroon } },
 };
 
 export function Button({
@@ -40,13 +32,17 @@ export function Button({
       accessibilityState={{ disabled }}
       disabled={disabled}
       onPress={onPress}
-      style={[
+      style={({ pressed }) => [
         styles.button,
         selectedVariant.button,
+        pressed && styles.pressed,
         disabled && styles.disabled,
         style,
       ]}
     >
+      {variant === 'primary' ? (
+        <LinearGradient {...gradients.primary} style={styles.gradient} />
+      ) : null}
       <Text style={[styles.label, selectedVariant.label, textStyle]}>{label}</Text>
     </Pressable>
   );
@@ -59,16 +55,10 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     paddingHorizontal: spacing.lg,
-    borderWidth: borders.width,
-    borderColor: colors.ink,
-    borderRadius: borders.pill,
+    borderRadius: 999,
   },
-  label: {
-    fontSize: typography.body,
-    fontWeight: '700',
-    textAlign: 'center',
-  },
-  disabled: {
-    opacity: 0.5,
-  },
+  gradient: { ...StyleSheet.absoluteFill, borderRadius: 999 },
+  label: { fontFamily: fonts.bold, fontSize: 16, lineHeight: 24, textAlign: 'center' },
+  pressed: { opacity: 0.85 },
+  disabled: { opacity: 0.5 },
 });

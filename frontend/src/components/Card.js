@@ -1,5 +1,5 @@
 import { StyleSheet, View } from 'react-native';
-import { borders, colors, spacing } from '../constants/theme';
+import { colors, shadows, spacing } from '../constants/theme';
 
 export function Card({ children, style, contentStyle, ...viewProps }) {
   return (
@@ -10,13 +10,6 @@ export function Card({ children, style, contentStyle, ...viewProps }) {
 }
 
 const styles = StyleSheet.create({
-  card: {
-    backgroundColor: colors.white,
-    borderColor: colors.ink,
-    borderWidth: borders.width,
-    borderRadius: borders.radius,
-  },
-  content: {
-    padding: spacing.md,
-  },
+  card: { backgroundColor: colors.white, borderRadius: 28, boxShadow: shadows.card },
+  content: { padding: spacing.md },
 });
