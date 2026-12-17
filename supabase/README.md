@@ -45,3 +45,9 @@ The UC-11 migration creates the private `profile-photos` bucket. Profile images 
 The UC-10 migration adds a public email-domain validation RPC and rejects unsupported email addresses when an auth user is created or changes email. Add each supported university and its email domain to `public.universities`; the table has no preconfigured institutions.
 
 Copy `frontend/.env.example` to `frontend/.env` and set the staging project's URL and anon key. Configure Supabase Auth to send a 6-digit code by changing the email template to include `{{ .Token }}` (rather than only the confirmation link). Apply the migration with `npx supabase db push`, then run `npx supabase test db`.
+
+## UC-16 matching
+
+`public.get_next_match_candidate()` returns the single highest-scoring eligible candidate for the authenticated user, including shared-interest labels for the match card. It requires a visible, same-university profile with at least three interests and completed 18+/terms confirmations.
+
+The current schema has no friends relation yet. Until UC-19 adds one, active `pending` and `accepted` matches are excluded as existing connections; UC-19 should update this function to consult the friends relation. UC-14's app service still uses mock interests, so live matching requires connecting it to `public.profile_interests`. UC-16 tests use transaction-scoped dummy students and interests and do not add sample users to seed data.
